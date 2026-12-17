@@ -11,6 +11,10 @@ git push origin upstream/main:upstream-main
 git checkout main && git merge upstream-main && git push origin main
 ```
 
+---
+
+_The rest of this file is the original README of [tliron/go-puccini](https://github.com/tliron/go-puccini):_
+
 **Notice: This repository is in maintenance mode. Development has moved to the Rust language and is proceeding in the [main repository](https://codeberg.org/tliron/puccini).**
 
 Puccini
