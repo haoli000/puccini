@@ -1,0 +1,53 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# Required interface and operation inputs need not be assigned in a template: they are values the
+# orchestrator passes to the implementation when it invokes the operation (TOSCA 1.3 §3.6.17.1,
+# §3.6.20.1), and a call_operation may provide them (§3.6.23.3). Unlike TOSCA 2.0, which reports
+# unassigned required inputs (see ../../2.0/invalid/operation-inputs.yaml).
+
+interface_types:
+
+  Scaling:
+    derived_from: tosca:Root
+    inputs:
+      additional_params:
+        type: map
+        entry_schema: string
+        required: true
+    operations:
+      scale:
+        inputs:
+          aspect:
+            type: string
+            required: true
+          steps:
+            type: integer
+            required: true
+
+node_types:
+
+  Scalable:
+    derived_from: tosca:Root
+    interfaces:
+      Scaling:
+        type: Scaling
+
+topology_template:
+
+  node_templates:
+
+    scalable:
+      type: Scalable
+      interfaces:
+        Scaling:
+          operations:
+            scale: scale.sh
+
+  workflows:
+
+    scale:
+      steps:
+        scale:
+          target: scalable
+          activities:
+            - call_operation: Scaling.scale

@@ -82,7 +82,7 @@ func TestSpec(t *testing.T) {
 	context := NewContext(t)
 	defer context.urlContext.Release()
 
-	for _, name := range []string{"artifacts", "constraints", "entry-schema", "normative-types", "policy-triggers"} {
+	for _, name := range []string{"artifacts", "constraints", "entry-schema", "normative-types", "operation-inputs", "policy-triggers"} {
 		context.compileProblems(context.exampleURL("1.3/spec/" + name + ".yaml"))
 	}
 }
@@ -126,6 +126,8 @@ func TestInvalid(t *testing.T) {
 		`inputs["input"].constraints[0].valid_values: malformed valid_values, not a list`)
 	context.compileProblems(context.exampleURL("2.0/invalid/valid-values.yaml"),
 		`returned false in call to tosca.validation.valid_values("a","a")`)
+	context.compileProblems(context.exampleURL("2.0/invalid/operation-inputs.yaml"),
+		`operations["scale"].inputs["aspect"]: unassigned required input`)
 	context.compileProblems(context.exampleURL("1.3/invalid/key-schema.yaml"),
 		`properties["keys_only"]: returned false in call to tosca.validation.valid_values("k3","k1","k2")`)
 	context.compileProblems(context.exampleURL("1.3/invalid/key-schema-default.yaml"),

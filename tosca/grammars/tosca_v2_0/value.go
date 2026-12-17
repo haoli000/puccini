@@ -361,13 +361,17 @@ func (self Values) RenderProperties(definitions PropertyDefinitions, context *pa
 	}
 }
 
+// TOSCA 1.x template inputs of interfaces and operations are assignments for values the
+// orchestrator passes to the implementation; they may be supplied when the operation is
+// called (call_operation inputs override them), so an unassigned required input is not a
+// template error there ([TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.17, 3.6.20, 3.6.23.3)
 func (self Values) RenderInputs(definitions ParameterDefinitions, context *parsing.Context) {
 	for key, definition := range definitions {
 		definition.Render()
 		if _, ok := self[key]; !ok {
 			if definition.Value != nil {
 				self[definition.Name] = definition.Value
-			} else if definition.IsRequired() {
+			} else if definition.IsRequired() && (context.Grammar == &Grammar) {
 				context.MapChild(definition.Name, nil).ReportValueRequired("input")
 			}
 		}
