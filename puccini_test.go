@@ -15,6 +15,7 @@ import (
 	"github.com/tliron/go-puccini/clout/js"
 	"github.com/tliron/go-puccini/normal"
 	csarpkg "github.com/tliron/go-puccini/tosca/csar"
+	"github.com/tliron/go-puccini/tosca/explain"
 	"github.com/tliron/go-puccini/tosca/parser"
 
 	_ "github.com/tliron/commonlog/simple"
@@ -319,6 +320,13 @@ func (self *Context) compileProblemsWith(url exturl.URL, configure func(*parser.
 		for _, message := range messages {
 			if !strings.Contains(report, message) {
 				t.Errorf("expected problem %q for %s, got:\n%s", message, url.String(), report)
+			}
+		}
+
+		// Each problem is identified by a rule of the "explain" catalog
+		for _, problem := range problems.Slice() {
+			if explain.Match(problem.Message) == nil {
+				t.Errorf("no rule explains problem %q for %s", problem.Message, url.String())
 			}
 		}
 	})

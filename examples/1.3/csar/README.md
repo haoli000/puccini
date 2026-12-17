@@ -48,6 +48,9 @@ from `tosca.nodes.nfv.VNF`:
   `substitution_mappings` with the VNF specific node type and node templates for the internal topology of the
   VNF (§6.11.3 d)
 
+`--explain` identifies the rule of each problem (`SOL004-*`, `SOL001-*`, `TOSCA-*`, see `puccini-tosca explain`)
+and describes the rules found; the tests check that every problem they expect has a rule.
+
 Signatures are checked structurally (BER or DER encoded CMS SignedData with at least one signer, RFC 7468
 encoding, certificates present); they are not cryptographically verified. Digests are verified.
 

@@ -11,6 +11,15 @@ git push origin upstream/main:upstream-main
 git checkout main && git merge upstream-main && git push origin main
 ```
 
+`--explain` (`-E`) on `parse`, `compile` and `validate` tags each problem with the ID of the rule it violates and
+then describes each rule: the clause of the specification, what it requires and how to fix it. With
+`--problems-format` the problems get a `rule` field and are followed by the `rules`. `puccini-tosca explain` lists
+the rules and `puccini-tosca explain <ID>` describes one. For example:
+
+```sh
+puccini-tosca compile --coerce --explain package.csar
+```
+
 ---
 
 _The rest of this file is the original README of [tliron/go-puccini](https://github.com/tliron/go-puccini):_

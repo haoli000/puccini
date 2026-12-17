@@ -60,7 +60,13 @@ func FailOnProblems(problems *problemspkg.Problems) {
 				transcriber.Writer = os.Stderr
 				transcriber.Format = problemsFormat
 
-				transcriber.Write(problems)
+				if explainProblems {
+					transcriber.Write(toExplainedProblems(problems))
+				} else {
+					transcriber.Write(problems)
+				}
+			} else if explainProblems {
+				writeExplainedProblems(os.Stderr, terminal.StderrStylist, problems, verbose > 0)
 			} else {
 				problems.Print(verbose > 0)
 			}

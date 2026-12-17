@@ -32,6 +32,7 @@ func init() {
 	parseCommand.Flags().StringToStringVarP(&inputs, "input", "i", nil, "specify an input (format is name=YAML)")
 	parseCommand.Flags().StringVarP(&inputsUrl, "inputs", "n", "", "load inputs from a PATH or URL to YAML content")
 	parseCommand.Flags().StringVarP(&problemsFormat, "problems-format", "m", "", "problems format (\"yaml\", \"json\", \"xjson\", \"xml\", \"cbor\", \"messagepack\", or \"go\")")
+	addExplainFlag(parseCommand)
 	parseCommand.Flags().StringSliceVarP(&quirks, "quirk", "x", nil, "parser quirk")
 	parseCommand.Flags().StringToStringVarP(&urlMappings, "map-url", "u", nil, "map a URL (format is from=to)")
 	parseCommand.Flags().BoolVar(&sol004, "sol004", false, "check the CSAR as a VNF package according to ETSI GS NFV-SOL 004 even if it does not declare itself to be one")
