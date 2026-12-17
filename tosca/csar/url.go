@@ -2,6 +2,7 @@ package csar
 
 import (
 	contextpkg "context"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -30,7 +31,10 @@ func GetDefaultServiceTemplateURL(context contextpkg.Context, csarUrl exturl.URL
 }
 
 func GetServiceTemplateURL(context contextpkg.Context, csarUrl exturl.URL, format string, serviceTemplateName string) (exturl.URL, exturl.URL, error) {
-	url, repositoryUrl, _, err := GetServiceTemplateURLWithMetaProblems(context, csarUrl, format, serviceTemplateName)
+	url, repositoryUrl, metaProblems, err := GetServiceTemplateURLWithMetaProblems(context, csarUrl, format, serviceTemplateName)
+	if len(metaProblems) > 0 {
+		return nil, nil, errors.Join(append(metaProblems, err)...)
+	}
 	return url, repositoryUrl, err
 }
 

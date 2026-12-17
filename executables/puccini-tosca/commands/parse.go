@@ -232,6 +232,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	if filter != "" {
 		entityPtrs := parserContext.Gather(filter)
 		if len(entityPtrs) == 0 {
+			failOnProblems()
 			util.Failf("No paths found matching filter: %q\n", filter)
 		} else if !terminal.Quiet {
 			for _, entityPtr := range entityPtrs {

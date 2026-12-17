@@ -14,6 +14,7 @@ import (
 	cloutpkg "github.com/tliron/go-puccini/clout"
 	"github.com/tliron/go-puccini/clout/js"
 	"github.com/tliron/go-puccini/normal"
+	csarpkg "github.com/tliron/go-puccini/tosca/csar"
 	"github.com/tliron/go-puccini/tosca/parser"
 
 	_ "github.com/tliron/commonlog/simple"
@@ -169,6 +170,10 @@ func TestCSAR(t *testing.T) {
 		`malformed version in TOSCA.meta: '1.0'`)
 	context.compileProblems(csar("missing-created-by"),
 		`TOSCA.meta does not contain required "Created-By"`)
+	// The strict API used outside of the parser still fails on TOSCA.meta problems
+	if _, _, err := csarpkg.GetServiceTemplateURL(contextpkg.TODO(), csar("missing-created-by"), "", ""); (err == nil) || !strings.Contains(err.Error(), `"Created-By"`) {
+		t.Errorf("expected TOSCA.meta error from GetServiceTemplateURL, got: %v", err)
+	}
 	context.compileProblems(csar("missing-entry"),
 		`path "Definitions/missing.yaml" not found in archive`)
 	context.compileProblems(csar("root-relative-artifact"),
