@@ -57,7 +57,14 @@ func (self *WorkflowActivityCallOperation) Render(stepDefinition *WorkflowStepDe
 	}
 
 	// Parse operation spec
-	interfaceName, operationName, ok := SplitInterfaceAndOperation(*self.InterfaceAndOperation)
+	var targetInterfaces InterfaceAssignments
+	if stepDefinition.TargetNodeTemplate != nil {
+		targetInterfaces = stepDefinition.TargetNodeTemplate.Interfaces
+	} else if stepDefinition.TargetGroup != nil {
+		targetInterfaces = stepDefinition.TargetGroup.Interfaces
+	}
+
+	interfaceName, operationName, ok := ResolveInterfaceAndOperation(*self.InterfaceAndOperation, targetInterfaces)
 	if !ok {
 		self.Context.FieldChild("operation", *self.InterfaceAndOperation).ReportValueWrongFormat("interface.operation")
 		return
@@ -100,8 +107,7 @@ func (self *WorkflowActivityCallOperation) Render(stepDefinition *WorkflowStepDe
 	}
 }
 
-// Splits "<interface_name>.<operation_name>". Interface names may contain dots (e.g.
-// "tosca.interfaces.node.lifecycle.Standard.start"), so we split at the last dot.
+// Splits "<interface_name>.<operation_name>" at the last dot
 // [TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.23.3.2, 7.3.2.1
 func SplitInterfaceAndOperation(interfaceAndOperation string) (string, string, bool) {
 	index := strings.LastIndex(interfaceAndOperation, ".")
@@ -109,6 +115,32 @@ func SplitInterfaceAndOperation(interfaceAndOperation string) (string, string, b
 		return "", "", false
 	}
 	return interfaceAndOperation[:index], interfaceAndOperation[index+1:], true
+}
+
+// Resolves "<interface_name>.<operation_name>" against the available interfaces. Both interface
+// names (e.g. "tosca.interfaces.node.lifecycle.Standard") and operation names may contain dots, so
+// we try every split, starting at the last dot. If no operation matches we split after the longest
+// existing interface name (so that the operation is reported as missing), else at the last dot.
+// [TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.23.3.2, 7.3.2.1
+func ResolveInterfaceAndOperation(interfaceAndOperation string, interfaces InterfaceAssignments) (string, string, bool) {
+	fallback := -1
+	for index := len(interfaceAndOperation) - 2; index > 0; index-- {
+		if interfaceAndOperation[index] == '.' {
+			interfaceName := interfaceAndOperation[:index]
+			if interface_, ok := interfaces[interfaceName]; ok {
+				if _, ok := interface_.Operations[interfaceAndOperation[index+1:]]; ok {
+					return interfaceName, interfaceAndOperation[index+1:], true
+				}
+				if fallback == -1 {
+					fallback = index
+				}
+			}
+		}
+	}
+	if fallback != -1 {
+		return interfaceAndOperation[:fallback], interfaceAndOperation[fallback+1:], true
+	}
+	return SplitInterfaceAndOperation(interfaceAndOperation)
 }
 
 func (self *WorkflowActivityCallOperation) Normalize(normalWorkflowActivity *normal.WorkflowActivity) {

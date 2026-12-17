@@ -130,15 +130,14 @@ func (self *Policy) ValidateTriggerCallOperations(topologyNodeTemplates NodeTemp
 			callOperation := activity.CallOperation
 			context := callOperation.Context.FieldChild("operation", *callOperation.InterfaceAndOperation)
 
-			interfaceName, operationName, ok := SplitInterfaceAndOperation(*callOperation.InterfaceAndOperation)
-			if !ok {
+			if _, _, ok := SplitInterfaceAndOperation(*callOperation.InterfaceAndOperation); !ok {
 				context.ReportValueWrongFormat("interface.operation")
 				continue
 			}
 
 			found := false
 			for _, nodeTemplate := range nodeTemplates {
-				if nodeTemplate.HasOperation(interfaceName, operationName) {
+				if nodeTemplate.HasOperation(*callOperation.InterfaceAndOperation) {
 					found = true
 				} else if targeted {
 					context.ReportReferenceNotFound("operation", nodeTemplate)

@@ -13,5 +13,6 @@ exports.validate = function() {
     var v = arguments[arguments.length - 2];      // Second-to-last argument
     var length = arguments[arguments.length - 1]; // Last argument
     
+    tosca.validateLengthOperand(length);
     return tosca.getLength(v) >= length;
 };

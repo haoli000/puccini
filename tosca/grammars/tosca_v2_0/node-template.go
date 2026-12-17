@@ -179,8 +179,13 @@ func (self *NodeTemplate) normalizeInstance(normalServiceTemplate *normal.Servic
 	return normalNodeTemplate
 }
 
-func (self *NodeTemplate) HasOperation(interfaceName string, operationName string) bool {
+// HasOperation checks for "<interface_name>.<operation_name>", where both names may contain dots
+func (self *NodeTemplate) HasOperation(interfaceAndOperation string) bool {
 	self.Render()
+	interfaceName, operationName, ok := ResolveInterfaceAndOperation(interfaceAndOperation, self.Interfaces)
+	if !ok {
+		return false
+	}
 	if interface_, ok := self.Interfaces[interfaceName]; ok {
 		_, ok = interface_.Operations[operationName]
 		return ok

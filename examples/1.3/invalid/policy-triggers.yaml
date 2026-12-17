@@ -74,3 +74,23 @@ topology_template:
           event: failure
           action:
           - call_operation: Maintenance.backup
+
+  # A dotted operation that the interface does not have
+  - dotted_operation:
+      type: tosca:Root
+      targets: [ maintained ]
+      triggers:
+        backup:
+          event: schedule
+          action:
+          - call_operation: org.example.interfaces.Maintenance.backup.daily
+
+  # §7.3.2.1: workflow step operations must exist on the target
+  workflows:
+
+    backup:
+      steps:
+        daily:
+          target: maintained
+          activities:
+          - call_operation: org.example.interfaces.Maintenance.backup.daily

@@ -103,7 +103,7 @@ func (self *ArtifactDefinition) GetExtension() string {
 	if self.File == nil {
 		return ""
 	}
-	file := *self.File
+	file := path.Base(*self.File)
 	if dot := strings.Index(file, "."); dot != -1 {
 		// Note: filepath.Ext will return the last extension only
 		return file[dot+1:]

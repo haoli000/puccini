@@ -3,6 +3,7 @@ package tosca_v2_0
 import (
 	contextpkg "context"
 	"path/filepath"
+	"strings"
 
 	"github.com/tliron/go-puccini/normal"
 	"github.com/tliron/go-puccini/tosca/parsing"
@@ -93,10 +94,14 @@ func (self *Artifact) DoRender() {
 	if self.ArtifactType.FileExtension != nil {
 		extension := self.GetExtension()
 		found := false
-		for _, e := range *self.ArtifactType.FileExtension {
-			if e == extension {
-				found = true
-				break
+		if self.File != nil {
+			// Match by suffix, so that dots elsewhere in the file name are not part of the extension,
+			// while multi-part extensions such as "tar.gz" still match
+			for _, e := range *self.ArtifactType.FileExtension {
+				if strings.HasSuffix(*self.File, "."+e) {
+					found = true
+					break
+				}
 			}
 		}
 		if !found {
@@ -160,14 +165,16 @@ func (self Artifacts) Render(definitions ArtifactDefinitions, context *parsing.C
 		} else {
 			// Node templates inherit artifacts declared only in their node type
 			// [TOSCA-v2.0] node template artifacts augment or replace those of the node type
-			self[key] = &Artifact{ArtifactDefinition: definition}
+			// The copy keeps the definition's context, so relative paths stay relative to its document
+			artifact := NewArtifact(definition.Context)
+			artifact.Copy(definition)
+			self[key] = artifact
 		}
 	}
 
-	for key, artifact := range self {
-		if _, ok := definitions[key]; !ok {
-			artifact.DoRender()
-		}
+	// Validate all completed artifacts, including inherited and redefined ones
+	for _, artifact := range self {
+		artifact.DoRender()
 	}
 }
 

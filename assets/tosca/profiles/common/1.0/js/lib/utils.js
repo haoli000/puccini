@@ -424,11 +424,20 @@ exports.getComparable = function (v) {
   return v;
 };
 
+// [TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.3: length constraints apply to strings (characters),
+// lists and maps (entries); other values have no length (NaN fails every comparison)
 exports.getLength = function (v) {
-  if (v.$string !== undefined) v = v.$string;
-  let length = v.length;
-  if (length === undefined) length = Object.keys(v).length;
-  return length;
+  if (typeof v === 'string') return Array.from(v).length; // Unicode code points, not UTF-16 units
+  if (Array.isArray(v)) return v.length;
+  if ((v !== null) && (typeof v === 'object') && (v.$number === undefined) && (v.$comparer === undefined))
+    return Object.keys(v).length;
+  return NaN;
+};
+
+// Length constraint operands are non-negative integers
+exports.validateLengthOperand = function (length) {
+  if (!Number.isInteger(length) || (length < 0))
+    throw 'length operand is not a non-negative integer: ' + JSON.stringify(length);
 };
 
 exports.compare = function (v1, v2) {

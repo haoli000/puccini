@@ -111,13 +111,30 @@ func TestInvalid(t *testing.T) {
 		`properties["combined"]: returned false`,
 		`valid_values("z","x","y")`,
 		`valid_values("k3","k1","k2")`,
-		`length("SWE",2)`)
+		`length("SWE",2)`,
+		`length({"length":1,"other":99},1)`,
+		`length("😀",2)`,
+		`length(7,1)`,
+		`length("a",true) failed because length operand is not a non-negative integer`,
+		`min_length("a",true) failed because length operand is not a non-negative integer`)
+	context.compileProblems(context.exampleURL("1.3/invalid/constraint-operands.yaml"),
+		`data_types["Code"].constraints[0].valid_values: malformed valid_values, not a list`,
+		`properties["property"].constraints[0].valid_values: malformed valid_values, not a list`,
+		`properties["entries"].entry_schema.constraints[0].valid_values: malformed valid_values, not a list`,
+		`node_filter.properties{0}.valid_values: malformed valid_values, not a list`,
+		`inputs["input"].constraints[0].valid_values: malformed valid_values, not a list`)
+	context.compileProblems(context.exampleURL("2.0/invalid/valid-values.yaml"),
+		`returned false in call to tosca.validation.valid_values("a","a")`)
 	context.compileProblems(context.exampleURL("1.3/invalid/entry-schema.yaml"),
 		`properties["list_without_schema"]: missing entry schema for list definition`,
 		`properties["map_without_schema"]: missing entry schema for map definition`,
 		`properties["list_of_maps_without_schema"].entry_schema: missing entry schema for map definition`)
 	context.compileProblems(context.exampleURL("1.3/invalid/artifacts.yaml"),
 		`artifacts["image"]: "tosca::File" cannot be type of artifact`)
+	context.compileProblems(context.exampleURL("1.3/invalid/artifacts-inherited.yaml"),
+		`artifacts["missing_property"].properties["checksum"]: unassigned required property`,
+		`artifacts["wrong_property"].properties["size"]: "string" instead of "integer"`,
+		`artifacts["wrong_extension"].file: extension "tgz" is not "tar"`)
 	context.compileProblems(context.exampleURL("1.3/invalid/artifact-path.yaml"),
 		`artifacts["conf"]: invalid URL: definitions/files/root-relative.conf`)
 	context.compileProblems(context.exampleURL("1.3/invalid/get-artifact.yaml"),
@@ -126,7 +143,9 @@ func TestInvalid(t *testing.T) {
 		`policies{0}.triggers["restore"].action[0].call_operation.operation: unknown operation reference in policy "untargeted": org.example.interfaces.Maintenance.restore`,
 		`policies{1}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "unmaintained"`,
 		`policies{2}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "unmaintained"`,
-		`policies{3}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "maintained": Maintenance.backup`)
+		`policies{3}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "maintained": Maintenance.backup`,
+		`policies{4}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "maintained": org.example.interfaces.Maintenance.backup.daily`,
+		`workflows["backup"].steps["daily"].activities[0].call_operation.operation: unknown operation reference in interface "org.example.interfaces.Maintenance": backup.daily`)
 	context.compileProblems(context.exampleURL("1.3/invalid/policy-trigger-event.yaml"),
 		`triggers["backup"].event: missing required keyname`)
 }

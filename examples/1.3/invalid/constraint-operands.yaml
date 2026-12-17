@@ -1,0 +1,44 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# "valid_values" takes a list (TOSCA 1.3 §3.6.3), even for a single value
+# Valid counterpart: ../spec/constraints.yaml
+
+data_types:
+
+  Code:
+    derived_from: string
+    constraints:
+    - valid_values: a
+
+node_types:
+
+  Constrained:
+    derived_from: tosca:Root
+    properties:
+      property: { type: string, constraints: [ valid_values: a ] }
+      entries:
+        type: list
+        entry_schema:
+          type: string
+          constraints: [ valid_values: x ]
+    requirements:
+    - dependency:
+        capability: tosca:Node
+        node_filter:
+          properties:
+          - state: { valid_values: a }
+
+topology_template:
+
+  inputs:
+    input:
+      type: string
+      constraints: [ valid_values: a ]
+
+  node_templates:
+
+    constrained:
+      type: Constrained
+      properties:
+        property: a
+        entries: [ x ]

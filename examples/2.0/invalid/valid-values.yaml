@@ -1,0 +1,10 @@
+tosca_definitions_version: tosca_2_0
+
+# "$valid_values" takes a value and a list of valid values (TOSCA 2.0 §10.2.2), not a single value
+node_types:
+  T:
+    properties:
+      p: { type: string, validation: { $valid_values: a } }
+service_template:
+  node_templates:
+    n: { type: T, properties: { p: a } }

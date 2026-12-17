@@ -10,6 +10,8 @@ interface_types:
     derived_from: tosca:Root
     operations:
       backup: {}
+      # Operation names may be dotted too (§3.6.23.3: <interface_name>.<operation_name>)
+      backup.daily: {}
 
   Upgrade:
     derived_from: tosca:Root
@@ -91,6 +93,16 @@ topology_template:
               inputs:
                 full: true
 
+  # Both the interface and operation names are dotted
+  - dotted_operation:
+      type: tosca:Root
+      targets: [ a ]
+      triggers:
+        backup:
+          event: schedule
+          action:
+          - call_operation: org.example.interfaces.Maintenance.backup.daily
+
   # TOSCA 1.3 trigger grammar: condition, period, evaluations and method are accepted
   - conditional:
       type: tosca:Root
@@ -102,3 +114,17 @@ topology_template:
           - assert: []
           action:
           - call_operation: Upgrade.upgrade_from_1_0
+
+  # §7.3.2.1: a workflow step's call_operation is resolved the same way
+  workflows:
+
+    backup:
+      steps:
+        daily:
+          target: a
+          activities:
+          - call_operation: org.example.interfaces.Maintenance.backup.daily
+        full:
+          target: b
+          activities:
+          - call_operation: org.example.interfaces.Maintenance.backup

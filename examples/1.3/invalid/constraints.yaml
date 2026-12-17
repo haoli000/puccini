@@ -30,6 +30,15 @@ node_types:
       length_map: { type: map, entry_schema: string, constraints: [ length: 1 ] }
       min_length_string: { type: string, constraints: [ min_length: 2 ] }
       max_length_map: { type: map, entry_schema: string, constraints: [ max_length: 1 ] }
+      # A map's "length" entry is not its length
+      length_map_key: { type: map, entry_schema: integer, constraints: [ length: 1 ] }
+      # One character, two UTF-16 units
+      length_unicode: { type: string, constraints: [ length: 2 ] }
+      # Length constraints apply only to strings, lists and maps
+      length_integer: { type: integer, constraints: [ length: 1 ] }
+      # Length operands are integers
+      length_boolean_operand: { type: string, constraints: [ length: true ] }
+      min_length_boolean_operand: { type: string, constraints: [ min_length: true ] }
       pattern: { type: string, constraints: [ pattern: 'a.' ] }
       combined: { type: string, constraints: [ min_length: 1, valid_values: [ ab, cd ] ] }
       entries:
@@ -67,6 +76,11 @@ topology_template:
         length_map: { k1: a, k2: b }
         min_length_string: a
         max_length_map: { k1: a, k2: b }
+        length_map_key: { length: 1, other: 99 }
+        length_unicode: "😀"
+        length_integer: 7
+        length_boolean_operand: a
+        min_length_boolean_operand: a
         pattern: ba
         combined: zz
         entries: [ x, z ]

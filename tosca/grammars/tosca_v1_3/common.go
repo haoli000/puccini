@@ -58,7 +58,7 @@ func init() {
 	Grammar.RegisterReader("Policy", tosca_v2_0.ReadPolicy)
 	Grammar.RegisterReader("PolicyType", tosca_v2_0.ReadPolicyType)
 	Grammar.RegisterReader("PropertyDefinition", ReadPropertyDefinition)
-	Grammar.RegisterReader("PropertyFilter", tosca_v2_0.ReadPropertyFilter)
+	Grammar.RegisterReader("PropertyFilter", ReadPropertyFilterConstraints)   // override
 	Grammar.RegisterReader("PropertyMapping", tosca_v2_0.ReadPropertyMapping) // introduced in TOSCA 1.2
 	Grammar.RegisterReader("range", tosca_v2_0.ReadRange)
 	Grammar.RegisterReader("RangeEntity", tosca_v2_0.ReadRangeEntity)

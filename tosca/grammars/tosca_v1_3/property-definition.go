@@ -26,11 +26,7 @@ func ReadPropertyDefinition(ctx *parsing.Context) parsing.EntityPtr {
 	// Convert "constraints" list (1.x) to "validation" (2.0)
 	if m, ok := ctx.Data.(ard.Map); ok {
 		if c, ok := m["constraints"].(ard.List); ok && len(c) > 0 {
-			if len(c) == 1 {
-				m["validation"] = c[0]
-			} else {
-				m["validation"] = ard.Map{"$and": c}
-			}
+			m["validation"] = ConvertConstraints(ctx.FieldChild("constraints", c), c)
 			delete(m, "constraints")
 		}
 	}

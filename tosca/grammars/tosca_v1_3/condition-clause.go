@@ -24,13 +24,7 @@ func ReadConditionClause(context *parsing.Context) parsing.EntityPtr {
 			if name != "and" && name != "or" && name != "not" && name != "assert" {
 				if list, ok := v.(ard.List); ok && len(list) > 0 {
 
-					var validation any
-					if len(list) == 1 {
-						validation = list[0] // single constraint
-					} else {
-						validation = ard.Map{"$and": list} // multiple constraints → AND
-					}
-					m[k] = validation // replaces the list with 2.0 constraints
+					m[k] = ConvertConstraints(context.FieldChild(k, v), list) // replaces the list with 2.0 constraints
 				}
 			}
 		}

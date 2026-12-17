@@ -9,5 +9,6 @@ const tosca = require('tosca.lib.utils');
 exports.validate = function(v, length) {
 	if (arguments.length !== 2)
 		throw 'must have 1 argument: length';
-	return tosca.getLength(v) == length;
+	tosca.validateLengthOperand(length);
+	return tosca.getLength(v) === length;
 };

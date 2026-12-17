@@ -28,6 +28,12 @@ node_types:
       valid_values: { type: string, constraints: [ valid_values: [ a, b ] ] }
       # A single valid value is still a list
       valid_values_single: { type: string, constraints: [ valid_values: [ a ] ] }
+      # Scalar-unit values compare by magnitude
+      valid_values_scalar: { type: scalar-unit.size, constraints: [ valid_values: [ 1 GB, 2 GB ] ] }
+      # Length counts characters (Unicode code points), not UTF-16 units
+      length_unicode: { type: string, constraints: [ length: 1 ] }
+      # Length of a map counts its entries, even if one of them is named "length"
+      length_map_key: { type: map, entry_schema: integer, constraints: [ length: 2, min_length: 2, max_length: 2 ] }
       valid_values_integer: { type: integer, constraints: [ valid_values: [ 1, 2 ] ] }
       # Applies to string, list and map (number of characters/entries)
       length_string: { type: string, constraints: [ length: 2 ] }
@@ -80,6 +86,9 @@ topology_template:
         in_range_version: '1.5'
         valid_values: b
         valid_values_single: a
+        valid_values_scalar: 1000 MB
+        length_unicode: "😀"
+        length_map_key: { length: 1, other: 99 }
         valid_values_integer: 2
         length_string: ab
         length_list: [ a, b ]

@@ -39,6 +39,7 @@ topology_template:
           properties:
             name: vfirewall
             version: '1.0'
+            checksum: 0123456789abcdef
             container_format: bare
             disk_format: qcow2
             min_disk: 10 GB
@@ -68,6 +69,7 @@ topology_template:
           properties:
             name: vrouter
             version: '2.0'
+            checksum: 0123456789abcdef
             container_format: bare
             disk_format: qcow2
             min_disk: 10 GB

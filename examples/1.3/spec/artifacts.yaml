@@ -7,6 +7,16 @@ imports:
 # Artifact paths in an imported document are relative to that document
 - definitions/sub.yaml
 
+artifact_types:
+
+  # §3.7.3: artifact type properties, with a default and a required one
+  Image:
+    derived_from: tosca:Deployment.Image
+    file_ext: [ tar ]
+    properties:
+      checksum: { type: string }
+      format: { type: string, default: docker }
+
 node_types:
 
   Chart:
@@ -19,6 +29,17 @@ node_types:
       image:
         type: tosca:Deployment.Image
         file: files/image.tar
+
+  # Artifacts declared only on the node type are validated like the template's own
+  Imaged:
+    derived_from: tosca:Root
+    artifacts:
+      # Only the last part of a dotted file name is its extension (§3.7.3 file_ext)
+      image:
+        type: Image
+        file: files/image-1.2.3.tar
+        properties:
+          checksum: abc
 
   # Artifacts are inherited through node type derivation
   DerivedChart:
@@ -57,6 +78,10 @@ topology_template:
               inputs:
                 chart: { get_artifact: [ SELF, chart ] }
                 extra: { get_artifact: [ SELF, extra ] }
+
+    # The inherited artifact gets its type's property defaults
+    imaged:
+      type: Imaged
 
     sub:
       type: Sub
