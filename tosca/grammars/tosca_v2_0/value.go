@@ -147,14 +147,27 @@ func (self *Value) render(dataType *DataType, dataDefinition DataDefinition, bar
 					}
 
 				case ard.TypeMap:
-					if keySchema, valueSchema := GetMapSchemas(dataType, dataDefinition); (keySchema != nil) && (valueSchema != nil) {
-						valueMap := NewValueMap(keySchema.GetValidation(), valueSchema.GetValidation())
+					if keySchema, valueSchema := GetMapSchemas(dataType, dataDefinition); (keySchema != nil) || (valueSchema != nil) {
+						var keyValidation, valueValidation *ValidationClause
+						if keySchema != nil {
+							keyValidation = keySchema.GetValidation()
+						}
+						if valueSchema != nil {
+							valueValidation = valueSchema.GetValidation()
+						}
+						valueMap := NewValueMap(keyValidation, valueValidation)
 
 						for key, data := range self.Context.Data.(ard.Map) {
-							// Complex keys are stringified for the purpose of the contexts
-							key = ReadAndRenderBare(self.Context.MapChild(key, yamlkeys.KeyData(key)), keySchema.DataType, keySchema)
-							value := ReadAndRenderBare(self.Context.MapChild(key, data), valueSchema.DataType, valueSchema)
-							valueMap.Put(key, value)
+							if keySchema != nil {
+								// Complex keys are stringified for the purpose of the contexts
+								key = ReadAndRenderBare(self.Context.MapChild(key, yamlkeys.KeyData(key)), keySchema.DataType, keySchema)
+							}
+							if valueSchema != nil {
+								valueMap.Put(key, ReadAndRenderBare(self.Context.MapChild(key, data), valueSchema.DataType, valueSchema))
+							} else {
+								// No entry schema (allowed in TOSCA 1.3): the value is not typed
+								valueMap.Put(key, data)
+							}
 						}
 
 						self.Context.Data = valueMap
@@ -480,8 +493,11 @@ func NewValueMeta(context *parsing.Context, dataType *DataType, dataDefinition D
 			}
 
 		case ard.TypeMap:
-			if keySchema, valueSchema := GetMapSchemas(dataType, dataDefinition); (keySchema != nil) && (valueSchema != nil) {
+			keySchema, valueSchema := GetMapSchemas(dataType, dataDefinition)
+			if keySchema != nil {
 				meta.Key = NewValueMeta(context, keySchema.DataType, keySchema, nil)
+			}
+			if valueSchema != nil {
 				meta.Value = NewValueMeta(context, valueSchema.DataType, valueSchema, nil)
 			}
 		}

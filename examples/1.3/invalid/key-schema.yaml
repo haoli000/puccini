@@ -1,0 +1,23 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# §3.6.10: map keys are validated against key_schema even when the optional entry_schema is absent
+
+node_types:
+
+  Keys:
+    derived_from: tosca.nodes.Root
+    properties:
+      keys_only:
+        type: map
+        key_schema:
+          type: string
+          constraints: [ valid_values: [ k1, k2 ] ]
+
+topology_template:
+
+  node_templates:
+
+    keys:
+      type: Keys
+      properties:
+        keys_only: { k1: 1, k3: 3 }

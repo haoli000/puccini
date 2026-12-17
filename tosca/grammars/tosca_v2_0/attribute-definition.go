@@ -165,10 +165,13 @@ func (self *AttributeDefinition) doRender() {
 				self.EntrySchema = self.DataType.EntrySchema
 			}
 
-			// Make sure we have an entry schema
+			// TOSCA 2.0 requires an entry schema for collections; in TOSCA 1.3 it is optional
+			// (TOSCA 1.3 sections 3.6.9, 3.6.10, 3.6.12, 3.6.14, 3.7.6)
 			if (self.EntrySchema == nil) || (self.EntrySchema.DataType == nil) {
-				self.Context.ReportMissingEntrySchema(self.DataType.Name)
-				return
+				if self.Context.Grammar == &Grammar {
+					self.Context.ReportMissingEntrySchema(self.DataType.Name)
+					return
+				}
 			}
 
 			if internalTypeName == ard.TypeMap {

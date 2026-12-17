@@ -113,9 +113,13 @@ func GetMapSchemas(dataType *DataType, dataDefinition DataDefinition) (*Schema, 
 		valueSchema = dataType.EntrySchema
 	}
 
-	if (keySchema != nil) && (keySchema.DataType != nil) && (valueSchema != nil) && (valueSchema.DataType != nil) {
-		return keySchema, valueSchema
-	} else {
-		return nil, nil
+	// Key and value schemas are independent: a TOSCA 1.3 map may lack an entry schema
+	// but its keys are still validated (by default as "string")
+	if (keySchema == nil) || (keySchema.DataType == nil) {
+		keySchema = nil
 	}
+	if (valueSchema == nil) || (valueSchema.DataType == nil) {
+		valueSchema = nil
+	}
+	return keySchema, valueSchema
 }

@@ -59,7 +59,7 @@ node_types:
           type: string
           constraints: [ valid_values: [ k1, k2 ] ]
         entry_schema: string
-      # Nested list of maps needs an entry_schema at every level (§3.6.10)
+      # entry_schema constraints apply at every nesting level (§3.6.10)
       list_of_maps:
         type: list
         entry_schema:

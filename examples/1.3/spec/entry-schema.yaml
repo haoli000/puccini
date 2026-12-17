@@ -1,0 +1,64 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# TOSCA 1.3 §3.6.9, §3.6.10, §3.6.12, §3.6.14, §3.7.6: entry_schema is optional for list and map
+# (unlike TOSCA 2.0, where it is mandatory; see examples/2.0/invalid/entry-schema.yaml)
+
+data_types:
+
+  # A map-derived data type without an entry_schema
+  Labels:
+    derived_from: map
+
+node_types:
+
+  Schemaless:
+    derived_from: tosca.nodes.Root
+    properties:
+      list_without_schema:
+        type: list
+      map_without_schema:
+        type: map
+      list_of_maps_without_schema:
+        type: list
+        entry_schema:
+          type: map
+      inherited:
+        type: Labels
+      # §3.6.10: key_schema applies even when entry_schema is absent
+      keys_only:
+        type: map
+        key_schema:
+          type: string
+          constraints: [ valid_values: [ k1, k2 ] ]
+    attributes:
+      map_attribute:
+        type: map
+
+interface_types:
+
+  Schemaless:
+    derived_from: tosca.interfaces.Root
+    inputs:
+      pattern:
+        type: map
+        required: false
+
+topology_template:
+
+  inputs:
+    patterns:
+      type: map
+      default: { a: 1, b: [ x ] }
+
+  node_templates:
+
+    schemaless:
+      type: Schemaless
+      properties:
+        list_without_schema: [ 1, a, { k: v } ]
+        map_without_schema: { a: 1, b: text, c: [ 1, 2 ] }
+        list_of_maps_without_schema: [ { a: 1 }, { b: [ 2 ] } ]
+        inherited: { app: web, tier: 1 }
+        keys_only: { k1: 1, k2: two }
+      attributes:
+        map_attribute: { a: 1 }

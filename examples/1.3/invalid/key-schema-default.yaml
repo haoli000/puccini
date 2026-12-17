@@ -1,0 +1,20 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# §3.6.10: key_schema defaults to "string" (§3.3.5), also when the optional entry_schema is absent
+
+node_types:
+
+  Keys:
+    derived_from: tosca.nodes.Root
+    properties:
+      default_keys:
+        type: map
+
+topology_template:
+
+  node_templates:
+
+    keys:
+      type: Keys
+      properties:
+        default_keys: { 1: a }
