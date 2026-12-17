@@ -8,7 +8,7 @@ verifier for TOSCA Simple Profile 1.3, ETSI GS NFV-SOL 001 v3.3.1 and ETSI GS NF
 git remote add upstream https://github.com/tliron/go-puccini.git
 git fetch upstream
 git push origin upstream/main:upstream-main
-git checkout main && git rebase upstream-main   # or merge
+git checkout main && git merge upstream-main && git push origin main
 ```
 
 **Notice: This repository is in maintenance mode. Development has moved to the Rust language and is proceeding in the [main repository](https://codeberg.org/tliron/puccini).**
