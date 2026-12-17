@@ -116,6 +116,7 @@ func (self *ServiceTemplate) render() {
 
 	for _, policy := range self.Policies {
 		policy.ValidateTriggerCallOperations(self.NodeTemplates)
+		policy.ValidateTriggerEvents(self.NodeTemplates)
 	}
 }
 

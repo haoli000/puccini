@@ -1,0 +1,72 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# A trigger event must name an interface notification on the identified resource
+# (TOSCA 1.3 §3.6.22.2); valid counterpart: ../spec/policy-triggers.yaml
+
+interface_types:
+
+  Lifecycle:
+    derived_from: tosca:Root
+    operations:
+      upgrade: {}
+    notifications:
+      upgraded: {}
+
+node_types:
+
+  Managed:
+    derived_from: tosca:Root
+    interfaces:
+      Lifecycle:
+        type: Lifecycle
+
+topology_template:
+
+  node_templates:
+
+    managed:
+      type: Managed
+
+    unmanaged:
+      type: tosca:Root
+
+  policies:
+
+  # No interface of the target has the notification
+  - unknown_notification:
+      type: tosca:Root
+      targets: [ managed ]
+      triggers:
+        upgrade:
+          event: Lifecycle.removed
+          action:
+          - call_operation: Lifecycle.upgrade
+
+  # The notification exists, but not on the policy's target
+  - wrong_target:
+      type: tosca:Root
+      targets: [ unmanaged ]
+      triggers:
+        upgrade:
+          event: upgraded
+          action:
+          - call_operation: Standard.create
+
+  # The notification exists, but not on the named interface type
+  - wrong_interface_type:
+      type: tosca:Root
+      targets: [ managed ]
+      triggers:
+        upgrade:
+          event: tosca.interfaces.node.lifecycle.Standard.upgraded
+          action:
+          - call_operation: Lifecycle.upgrade
+
+  # Without targets, no node template in the topology has the notification
+  - untargeted:
+      type: tosca:Root
+      triggers:
+        upgrade:
+          event: Lifecycle.removed
+          action:
+          - call_operation: Lifecycle.upgrade

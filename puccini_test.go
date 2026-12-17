@@ -144,6 +144,11 @@ func TestInvalid(t *testing.T) {
 		`artifacts["conf"]: invalid URL: definitions/files/root-relative.conf`)
 	context.compileProblems(context.exampleURL("1.3/invalid/get-artifact.yaml"),
 		`artifact "missing" not found in "chart"`)
+	context.compileProblems(context.exampleURL("1.3/invalid/policy-trigger-notification.yaml"),
+		`policies{0}.triggers["upgrade"].event: unknown notification reference in policy "unknown_notification": Lifecycle.removed`,
+		`policies{1}.triggers["upgrade"].event: unknown notification reference in policy "wrong_target": upgraded`,
+		`policies{2}.triggers["upgrade"].event: unknown notification reference in policy "wrong_interface_type": tosca.interfaces.node.lifecycle.Standard.upgraded`,
+		`policies{3}.triggers["upgrade"].event: unknown notification reference in policy "untargeted": Lifecycle.removed`)
 	context.compileProblems(context.exampleURL("1.3/invalid/policy-triggers.yaml"),
 		`policies{0}.triggers["restore"].action[0].call_operation.operation: unknown operation reference in policy "untargeted": org.example.interfaces.Maintenance.restore`,
 		`policies{1}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "unmaintained"`,

@@ -1,6 +1,8 @@
 package tosca_v2_0
 
 import (
+	"strings"
+
 	"github.com/tliron/go-puccini/normal"
 	"github.com/tliron/go-puccini/tosca/parsing"
 )
@@ -211,4 +213,37 @@ func (self InterfaceAssignments) NormalizeForRelationship(relationship *Relation
 			interface_.Normalize(normalRelationship.NewInterface(key), definition)
 		}
 	}
+}
+
+// Whether the event is a notification of one of the interfaces, either by its bare name, or
+// prefixed by the interface name or by the name of the interface type or any of its parents
+func (self InterfaceAssignments) HasNotification(event string, definitions InterfaceDefinitions) bool {
+	for name, interface_ := range self {
+		for notificationName := range interface_.Notifications {
+			if event == notificationName {
+				return true
+			}
+
+			prefix, ok := strings.CutSuffix(event, "."+notificationName)
+			if !ok {
+				continue
+			}
+
+			if prefix == name {
+				return true
+			}
+
+			if definition, ok := definitions[name]; ok {
+				if (definition.InterfaceTypeName != nil) && (prefix == *definition.InterfaceTypeName) {
+					return true
+				}
+				for interfaceType := definition.InterfaceType; interfaceType != nil; interfaceType = interfaceType.Parent {
+					if (prefix == interfaceType.Name) || (prefix == parsing.GetCanonicalName(interfaceType)) {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
 }

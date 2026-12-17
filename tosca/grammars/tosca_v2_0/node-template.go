@@ -193,6 +193,15 @@ func (self *NodeTemplate) HasOperation(interfaceAndOperation string) bool {
 	return false
 }
 
+func (self *NodeTemplate) HasNotification(event string) bool {
+	self.Render()
+	var definitions InterfaceDefinitions
+	if self.NodeType != nil {
+		definitions = self.NodeType.InterfaceDefinitions
+	}
+	return self.Interfaces.HasNotification(event, definitions)
+}
+
 //
 // NodeTemplates
 //

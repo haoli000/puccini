@@ -119,3 +119,12 @@ func (self Groups) Normalize(normalServiceTemplate *normal.ServiceTemplate) {
 		normalServiceTemplate.Groups[group.Name] = group.Normalize(normalServiceTemplate)
 	}
 }
+
+func (self *Group) HasNotification(event string) bool {
+	self.Render()
+	var definitions InterfaceDefinitions
+	if self.GroupType != nil {
+		definitions = self.GroupType.InterfaceDefinitions
+	}
+	return self.Interfaces.HasNotification(event, definitions)
+}

@@ -151,6 +151,53 @@ func (self *Policy) ValidateTriggerCallOperations(topologyNodeTemplates NodeTemp
 	}
 }
 
+// Validates that a trigger "event" names an interface notification on the identified resource:
+// the policy's targets (group targets include their members), or the topology when there are no
+// targets or a "target_filter" locates the resource. TOSCA 1.3 does not define how the event refers
+// to the notification, so the bare notification name, "<interface_name>.<notification_name>" and
+// "<interface_type_name>.<notification_name>" (as used by ETSI SOL001) are all accepted.
+// [TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.22.2
+func (self *Policy) ValidateTriggerEvents(topologyNodeTemplates NodeTemplates) {
+	targeted := (self.TargetNodeTemplateOrGroupNames != nil) && (len(*self.TargetNodeTemplateOrGroupNames) > 0)
+
+	for _, triggerDefinition := range self.TriggerDefinitions {
+		if (triggerDefinition == nil) || !triggerDefinition.EventIsNotification || (triggerDefinition.Event == nil) {
+			continue
+		}
+
+		event := *triggerDefinition.Event
+		found := false
+
+		if targeted && !triggerDefinition.HasTargetFilter {
+			for _, nodeTemplate := range self.TargetNodeTemplates {
+				if nodeTemplate.HasNotification(event) {
+					found = true
+				}
+			}
+			for _, group := range self.TargetGroups {
+				if group.HasNotification(event) {
+					found = true
+				}
+				for _, nodeTemplate := range group.MemberNodeTemplates {
+					if nodeTemplate.HasNotification(event) {
+						found = true
+					}
+				}
+			}
+		} else {
+			for _, nodeTemplate := range topologyNodeTemplates {
+				if nodeTemplate.HasNotification(event) {
+					found = true
+				}
+			}
+		}
+
+		if !found {
+			triggerDefinition.Context.FieldChild("event", event).ReportReferenceNotFound("notification", self)
+		}
+	}
+}
+
 func (self *Policy) Normalize(normalServiceTemplate *normal.ServiceTemplate) *normal.Policy {
 	logNormalize.Debugf("policy: %s", self.Name)
 

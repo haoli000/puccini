@@ -20,6 +20,11 @@ type TriggerDefinition struct {
 	Event       *string                     `read:"event" mandatory:""`
 	Condition   *ValidationClause           `read:"condition,ValidationClause"`
 	Action      WorkflowActivityDefinitions `read:"action,[]WorkflowActivityDefinition" mandatory:""`
+
+	// Set by grammars in which "event" must name an interface notification
+	// [TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.22.2
+	EventIsNotification bool `json:"-" yaml:"-"`
+	HasTargetFilter     bool `json:"-" yaml:"-"`
 }
 
 func NewTriggerDefinition(context *parsing.Context) *TriggerDefinition {

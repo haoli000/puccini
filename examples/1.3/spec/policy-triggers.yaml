@@ -1,6 +1,8 @@
 tosca_definitions_version: tosca_simple_yaml_1_3
 
 # Policy trigger call_operation rules: TOSCA 1.3 §3.6.22, §3.6.23.3, §3.8.6, §7.3
+# A trigger event names an interface notification on the identified resource (§3.6.22.2), by its
+# bare name, "<interface_name>.<notification_name>" or "<interface_type_name>.<notification_name>"
 # Invalid counterpart: ../invalid/policy-triggers.yaml
 
 interface_types:
@@ -12,11 +14,20 @@ interface_types:
       backup: {}
       # Operation names may be dotted too (§3.6.23.3: <interface_name>.<operation_name>)
       backup.daily: {}
+    notifications:
+      failure: {}
+      schedule: {}
 
   Upgrade:
     derived_from: tosca:Root
     operations:
       upgrade_from_1_0: {}
+    notifications:
+      upgrade: {}
+
+  # Notifications are inherited through interface type derivation
+  org.example.interfaces.CustomUpgrade:
+    derived_from: Upgrade
 
 node_types:
 
@@ -32,6 +43,12 @@ node_types:
     interfaces:
       Upgrade:
         type: Upgrade
+
+  CustomUpgraded:
+    derived_from: tosca:Root
+    interfaces:
+      CustomUpgrade:
+        type: org.example.interfaces.CustomUpgrade
 
 group_types:
 
@@ -51,6 +68,9 @@ topology_template:
 
     other:
       type: tosca:Root
+
+    custom:
+      type: CustomUpgraded
 
   groups:
 
@@ -114,6 +134,44 @@ topology_template:
           - assert: []
           action:
           - call_operation: Upgrade.upgrade_from_1_0
+
+  # Event by interface name, by interface type name (ETSI SOL001 style), and by an ancestor type name
+  - event_by_interface_name:
+      type: tosca:Root
+      targets: [ custom ]
+      triggers:
+        upgrade:
+          event: CustomUpgrade.upgrade
+          action:
+          - call_operation: CustomUpgrade.upgrade_from_1_0
+  - event_by_interface_type:
+      type: tosca:Root
+      targets: [ custom ]
+      triggers:
+        upgrade:
+          event: org.example.interfaces.CustomUpgrade.upgrade
+          action:
+          - call_operation: CustomUpgrade.upgrade_from_1_0
+  - event_by_parent_interface_type:
+      type: tosca:Root
+      targets: [ custom ]
+      triggers:
+        upgrade:
+          event: Upgrade.upgrade
+          action:
+          - call_operation: CustomUpgrade.upgrade_from_1_0
+
+  # With a target_filter, the notification may be on any node template of the topology
+  - filtered:
+      type: tosca:Root
+      targets: [ a ]
+      triggers:
+        upgrade:
+          event: upgrade
+          target_filter:
+            node: b
+          action:
+          - call_operation: org.example.interfaces.Maintenance.backup
 
   # §7.3.2.1: a workflow step's call_operation is resolved the same way
   workflows:

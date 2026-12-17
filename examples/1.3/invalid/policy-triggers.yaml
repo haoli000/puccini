@@ -9,6 +9,9 @@ interface_types:
     derived_from: tosca:Root
     operations:
       backup: {}
+    notifications:
+      failure: {}
+      schedule: {}
 
 node_types:
 

@@ -16,7 +16,17 @@ interface_types:
     operations:
       start_backup: {}
 
+  Monitoring:
+    notifications:
+      high_load: {}
+
 node_types:
+
+  MonitoredCompute:
+    derived_from: tosca:Compute
+    interfaces:
+      Monitoring:
+        type: Monitoring
 
   MyVNF:
     derived_from: tosca:WebApplication
@@ -48,12 +58,12 @@ topology_template:
       type: tosca:WebServer
 
     host1:
-      type: tosca:Compute
+      type: MonitoredCompute
       attributes:
         public_address: 192.168.1.123
 
     host2:
-      type: tosca:Compute
+      type: MonitoredCompute
       attributes:
         public_address: 192.168.1.124
 
@@ -65,7 +75,8 @@ topology_template:
         bpmn_process_id: NotifyUser
       triggers:
         cpu_load:
-          event: BPMN
+          # A trigger event names an interface notification on the targets (TOSCA 1.3 §3.6.22.2)
+          event: Monitoring.high_load
           action:
           - delegate: backup
       targets:

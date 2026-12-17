@@ -41,6 +41,11 @@ func ReadTriggerDefinition(context *parsing.Context) parsing.EntityPtr {
 
 		// Call v2.0 reader
 		result := tosca_v2_0.ReadTriggerDefinition(context)
+		if triggerDefinition, ok := result.(*tosca_v2_0.TriggerDefinition); ok {
+			// In TOSCA 1.3 the event names an interface notification on the identified resource
+			triggerDefinition.EventIsNotification = true
+			triggerDefinition.HasTargetFilter = hasTargetFilter
+		}
 
 		// Restore fields if needed (for completeness)
 		if hasSchedule {
