@@ -1,6 +1,10 @@
 package tosca_v2_0
 
 import (
+	"path"
+	"strings"
+
+	"github.com/tliron/exturl"
 	"github.com/tliron/go-ard"
 	"github.com/tliron/go-puccini/normal"
 	"github.com/tliron/go-puccini/tosca/parsing"
@@ -42,6 +46,38 @@ func ReadInterfaceImplementation(context *parsing.Context) parsing.EntityPtr {
 	}
 
 	return self
+}
+
+// Returns the URLs of the primary and dependency files, relative to the document (or to the
+// implicit repository if absolute). They may also be names of artifacts, which do not resolve to
+// files.
+func (self *InterfaceImplementation) GetPackageArtifactURLs() map[string]exturl.URL {
+	var files []string
+	if self.Primary != nil {
+		files = append(files, *self.Primary)
+	}
+	if self.Dependencies != nil {
+		files = append(files, *self.Dependencies...)
+	}
+
+	urls := make(map[string]exturl.URL)
+	for _, file := range files {
+		if file == "" {
+			continue
+		}
+		if strings.HasPrefix(file, "http://") || strings.HasPrefix(file, "https://") {
+			if url, err := self.Context.URL.Context().NewURL(file); err == nil {
+				urls[file] = url
+			}
+		} else if path.IsAbs(file) {
+			if self.Context.RepositoryURL != nil {
+				urls[file] = self.Context.RepositoryURL.Relative(file[1:])
+			}
+		} else if !strings.Contains(file, ":") {
+			urls[file] = self.Context.URL.Base().Relative(file)
+		}
+	}
+	return urls
 }
 
 func (self *InterfaceImplementation) Render(definition *InterfaceImplementation) {

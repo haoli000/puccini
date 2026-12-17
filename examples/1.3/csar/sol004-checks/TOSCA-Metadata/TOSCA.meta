@@ -1,0 +1,12 @@
+TOSCA-Meta-File-Version: 1.0
+CSAR-Version: 1.1
+Created-By: Puccini
+Entry-Definitions: Definitions/vnfd.yaml
+ETSI-Entry-Manifest: vnfd.mf
+ETSI-Entry-Change-Log: Files/ChangeLog.txt
+ETSI-Entry-Certificate: Files/Certificates/vnfd.cert
+
+ETSI-Entry-Licenses: Files/Licenses
+
+Name: Files/scripts/missing.sh
+Content-Type: application/x-sh

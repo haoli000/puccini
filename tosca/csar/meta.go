@@ -41,6 +41,9 @@ type Meta struct {
 
 	// All the keynames of block_0 as read, including extensions such as those of ETSI GS NFV-SOL 004
 	Keys map[string]string `yaml:"-" json:"-"`
+	// The keynames of the blocks after block_0 (separated by empty lines), e.g. the "Name" blocks
+	// that declare artifacts (TOSCA-Simple-Profile-YAML-v1.1 @ 6.2)
+	Blocks []map[string]string `yaml:"-" json:"-"`
 }
 
 func NewMeta() *Meta {
@@ -68,14 +71,18 @@ func NewMetaFor(context contextpkg.Context, csarUrl exturl.URL, format string) (
 // Returns all the problems found in TOSCA.meta (joined). The returned meta is non-nil if the file
 // could be read, and then holds whatever fields could be parsed.
 func ReadMeta(reader io.Reader) (*Meta, error) {
-	map_, errs := parseMeta(reader)
+	map_, blocks, errs := parseMeta(reader)
 	if map_ == nil {
 		return nil, errors.Join(errs...)
 	}
 
 	errs = append(errs, requireMeta(map_, "TOSCA-Meta-File-Version", "CSAR-Version", "Created-By")...)
 
-	self := Meta{Keys: map_}
+	self := Meta{Keys: make(map[string]string)}
+	if len(blocks) > 0 {
+		self.Keys = blocks[0]
+		self.Blocks = blocks[1:]
+	}
 
 	if value, ok := map_["TOSCA-Meta-File-Version"]; ok {
 		if version, err := ParseVersion(value); err != nil {
@@ -282,8 +289,11 @@ func ParseStringList(value string) ([]string, error) {
 
 // Utils
 
-func parseMeta(reader io.Reader) (map[string]string, []error) {
+// Returns all the keynames (of all blocks), as well as the keynames of each block
+func parseMeta(reader io.Reader) (map[string]string, []map[string]string, []error) {
 	map_ := make(map[string]string)
+	var blocks []map[string]string
+	var block map[string]string
 	var errs []error
 
 	scanner := bufio.NewScanner(reader)
@@ -294,16 +304,23 @@ func parseMeta(reader io.Reader) (map[string]string, []error) {
 		line := scanner.Text()
 		lineNumber += 1
 
-		// Empty lines reset current name
+		// Empty lines reset current name and end the current block
 		if line == "" {
 			current = ""
+			block = nil
 			continue
 		}
 
 		// Lines beginning with space are appended to current name
 		if strings.HasPrefix(line, " ") && (current != "") {
 			map_[current] += line[1:]
+			block[current] += line[1:]
 			continue
+		}
+
+		if block == nil {
+			block = make(map[string]string)
+			blocks = append(blocks, block)
 		}
 
 		split := strings.Split(line, ": ")
@@ -318,13 +335,14 @@ func parseMeta(reader io.Reader) (map[string]string, []error) {
 
 		// Append to current
 		map_[current] += split[1]
+		block[current] += split[1]
 	}
 
 	if err := scanner.Err(); err != nil {
-		return nil, append(errs, err)
+		return nil, nil, append(errs, err)
 	}
 
-	return map_, errs
+	return map_, blocks, errs
 }
 
 func requireMeta(data map[string]string, names ...string) []error {

@@ -30,6 +30,7 @@ func init() {
 	compileCommand.Flags().StringVarP(&problemsFormat, "problems-format", "m", "", "problems format (\"yaml\", \"json\", \"xjson\", \"xml\", \"cbor\", \"messagepack\", or \"go\")")
 	compileCommand.Flags().StringSliceVarP(&quirks, "quirk", "x", nil, "parser quirk")
 	compileCommand.Flags().StringToStringVarP(&urlMappings, "map-url", "u", nil, "map a URL (format is from=to)")
+	compileCommand.Flags().BoolVar(&sol004, "sol004", false, "check the CSAR as a VNF package according to ETSI GS NFV-SOL 004 even if it does not declare itself to be one")
 
 	compileCommand.Flags().StringVarP(&output, "output", "o", "", "output Clout to file (leave empty for stdout)")
 	compileCommand.Flags().BoolVarP(&resolve, "resolve", "r", true, "resolves the topology (attempts to satisfy all requirements with capabilities)")

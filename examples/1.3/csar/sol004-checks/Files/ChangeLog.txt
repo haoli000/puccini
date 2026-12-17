@@ -1,0 +1,4 @@
+Example VNF package change history
+
+1.0.1 (2020-08-01)
+- First release

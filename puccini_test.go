@@ -219,16 +219,40 @@ func TestCSAR(t *testing.T) {
 		`non-MANO artifact is in the root of the archive: "README.txt"`,
 		`manifest is not signed`,
 		`package does not include an X.509 certificate`,
-		`Files/image.tar`+"\n"+`    artifact is not signed`,
-		`Files/scripts/install.sh`+"\n"+`    artifact is not signed`)
+		`artifact is not signed: no sibling signature file such as "image.tar.sig.cms"`,
+		`Files/scripts/install.sh`+"\n"+`    artifact is not signed`,
+		`artifacts["image"]: invalid URL: Files/image.tar`,
+		`"checksum" of software image artifact "vnf.image" does not match its content`)
 	context.compileProblems(csar("sol004-signatures"),
-		`manifest signature is not a CMS SignedData structure: not a DER-encoded ContentInfo`,
+		`manifest signature is not a CMS SignedData structure: not a BER-encoded ContentInfo`,
 		`package does not include an X.509 certificate`,
 		`no X.509 certificate for artifact: neither a sibling certificate file, nor in signature file "Files/image.tar.sig.cms"`,
 		`more than one signature file naming scheme is used: "Files/image.tar.sig.cms" and "Files/scripts/install.sig.p7b"`)
 	context.compileProblems(csar("sol004-signature-format"),
 		`content after the manifest signature`,
 		`manifest signature format is not CMS or PKCS#7: "PGP SIGNATURE"`)
+	context.compileProblems(csar("sol004-checks"),
+		`"ETSI-Entry-Licenses" is not located in block_0 of TOSCA.meta but in block 1`,
+		`TOSCA.meta block declares a file that is not in the archive: "Files/scripts/missing.sh"`,
+		`change history file does not have an entry for vnf_package_version "1.0"`,
+		`"checksum" of software image artifact "vnf.image" does not match its content`,
+		`Files/onap/ves.yaml.sig.cms`+"\n"+`    signature file is not a CMS or PKCS#7 signature: SignedData does not have a signer`,
+		`more than one certificate file naming scheme is used: "Files/image.tar.cert" and "Files/scripts/install.cert"`,
+		`Files/scripts/configure.sh`+"\n"+`    artifact is not signed`)
+	// The CSAR is in a VNF package zip file (option 2 of SOL004 clause 5.1)
+	context.compileProblems(csar("sol004-signed"))
+	context.compileProblems(csar("sol004-signed-problems"),
+		`VNF package zip file does not contain the signature file of the CSAR: "vnfd.cms"`,
+		`VNF package zip file does not contain the certificate file of the CSAR: "vnfd.cert"`,
+		`main TOSCA definitions YAML file metadata "template_version" is not "1.1": "1.0"`,
+		`change history file not found at the root of the archive: "ChangeLog.txt"`,
+		`licensing information directory not found at the root of the archive: "Licenses"`,
+		`vnfd.csar!/Files/image.tar`+"\n"+`    artifact is not signed`)
+	// The same CSAR without the VNF package zip file is checked only if requested
+	context.compileProblems(context.exampleURL("1.3/csar/sol004-signed/package/vnfd.csar"))
+	context.compileProblemsWith(context.exampleURL("1.3/csar/sol004-signed/package/vnfd.csar"), func(parserContext *parser.Context) {
+		parserContext.SOL004 = true
+	}, `manifest block of "vnfd.yaml" does not contain "Hash"`)
 }
 
 func (self *Context) exampleURL(url string) exturl.URL {
@@ -238,11 +262,18 @@ func (self *Context) exampleURL(url string) exturl.URL {
 // Compiles and coerces, expecting each of the messages to be contained in a reported problem,
 // or no problems at all if there are no messages
 func (self *Context) compileProblems(url exturl.URL, messages ...string) {
+	self.compileProblemsWith(url, nil, messages...)
+}
+
+func (self *Context) compileProblemsWith(url exturl.URL, configure func(*parser.Context), messages ...string) {
 	self.tb.(*testing.T).Run(path.Base(url.String()), func(t *testing.T) {
 		t.Parallel()
 
 		parserContext := self.parser.NewContext()
 		parserContext.URL = url
+		if configure != nil {
+			configure(parserContext)
+		}
 
 		var report string
 		normalServiceTemplate, err := parserContext.Parse(contextpkg.TODO())

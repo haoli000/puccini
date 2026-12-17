@@ -22,6 +22,7 @@ var (
 	stopAtPhase uint32
 	dumpPhases  []uint
 	filter      string
+	sol004      bool
 )
 
 func init() {
@@ -33,6 +34,7 @@ func init() {
 	parseCommand.Flags().StringVarP(&problemsFormat, "problems-format", "m", "", "problems format (\"yaml\", \"json\", \"xjson\", \"xml\", \"cbor\", \"messagepack\", or \"go\")")
 	parseCommand.Flags().StringSliceVarP(&quirks, "quirk", "x", nil, "parser quirk")
 	parseCommand.Flags().StringToStringVarP(&urlMappings, "map-url", "u", nil, "map a URL (format is from=to)")
+	parseCommand.Flags().BoolVar(&sol004, "sol004", false, "check the CSAR as a VNF package according to ETSI GS NFV-SOL 004 even if it does not declare itself to be one")
 
 	parseCommand.Flags().Uint32VarP(&stopAtPhase, "stop", "s", 6, "parser phase at which to end")
 	parseCommand.Flags().UintSliceVarP(&dumpPhases, "dump", "d", []uint{6}, "dump phase internals")
@@ -98,6 +100,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 
 	parserContext := parser.NewContext()
 	parserContext.Quirks = parsing.NewQuirks(quirks...)
+	parserContext.SOL004 = sol004
 	parserContext.Stylist = terminal.StdoutStylist
 	if problemsFormat != "" {
 		parserContext.Stylist = terminal.NewStylist(false)
@@ -114,7 +117,8 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	problems := parserContext.GetProblems()
 
 	if !ok {
-		// Stop here if failed to read
+		// Stop here if failed to read, but the archive can still be checked
+		parserContext.CheckPackage(context, nil)
 		FailOnProblems(problems)
 		util.Exit(1)
 	}

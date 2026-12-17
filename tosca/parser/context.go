@@ -33,6 +33,10 @@ type Context struct {
 	// Set if the root is a CSAR
 	CSAR *CSAR
 
+	// Check the package as a VNF package according to ETSI GS NFV-SOL 004 even if it does not
+	// declare itself to be one (see [Context.CheckPackage])
+	SOL004 bool
+
 	readWork  sync.WaitGroup
 	filesLock util.RWLocker
 }
@@ -46,6 +50,9 @@ type CSAR struct {
 	Format string
 	// Nil if the CSAR does not have a TOSCA-Metadata directory
 	Meta *csar.Meta
+	// Set if the root is a VNF package zip file that contains the CSAR (option 2 of ETSI GS
+	// NFV-SOL 004 clause 5.1)
+	Signed *csar.SignedPackage
 }
 
 func (self *Parser) NewContext() *Context {

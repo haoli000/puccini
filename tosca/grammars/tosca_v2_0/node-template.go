@@ -131,6 +131,18 @@ func (self *NodeTemplate) Normalize(normalServiceTemplate *normal.ServiceTemplat
 }
 
 // normalizeInstance creates a normalized node template instance with a specific name and index
+// Returns the node template name and the declared "file" of each of its artifacts that is not in a
+// repository
+func (self *NodeTemplate) GetArtifactFiles() (string, map[string]string) {
+	files := make(map[string]string)
+	for name, artifact := range self.Artifacts {
+		if (artifact.File != nil) && (artifact.Repository == nil) {
+			files[name] = *artifact.File
+		}
+	}
+	return self.Name, files
+}
+
 func (self *NodeTemplate) normalizeInstance(normalServiceTemplate *normal.ServiceTemplate, instanceName string, nodeIndex int64) *normal.NodeTemplate {
 	logNormalize.Debugf("node template instance: %s (index %d)", instanceName, nodeIndex)
 

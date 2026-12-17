@@ -45,9 +45,17 @@ func (self *Context) read(context contextpkg.Context, promise util.Promise, pars
 	// TODO: allow override of CSAR format
 	if format := parsingContext.URL.Format(); csar.IsValidFormat(format) {
 		csarUrl := parsingContext.URL
+		var signed *csar.SignedPackage
+		if container == nil {
+			// A VNF package zip file that contains the CSAR (option 2 of ETSI GS NFV-SOL 004 clause 5.1)
+			if signed = csar.DetectSignedPackage(context, csarUrl, format); signed != nil {
+				csarUrl = signed.CSARURL
+				format = csarUrl.Format()
+			}
+		}
 		url, repositoryUrl, meta, metaProblems, err := csar.GetServiceTemplateURLAndMeta(context, csarUrl, format, serviceTemplateName)
 		if container == nil {
-			self.CSAR = &CSAR{URL: csarUrl, Format: format, Meta: meta}
+			self.CSAR = &CSAR{URL: csarUrl, Format: format, Meta: meta, Signed: signed}
 		}
 		for _, metaProblem := range metaProblems {
 			parsingContext.ReportError(metaProblem)

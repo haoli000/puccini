@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -21,6 +22,26 @@ Entry-Definitions: Definitions/vnfd.yaml
 VNFD = '''tosca_definitions_version: tosca_simple_yaml_1_3
 
 description: VNF package according to ETSI GS NFV-SOL 004
+
+data_types:
+
+  # Minimal version of the ETSI GS NFV-SOL 001 checksum data type
+  tosca.datatypes.nfv.ChecksumData:
+    derived_from: tosca.datatypes.Root
+    properties:
+      algorithm:
+        type: string
+      hash:
+        type: string
+
+artifact_types:
+
+  # Minimal version of the ETSI GS NFV-SOL 001 software image artifact type
+  tosca.artifacts.nfv.SwImage:
+    derived_from: tosca:Deployment.Image
+    properties:
+      checksum:
+        type: tosca.datatypes.nfv.ChecksumData
 
 node_types:
 
@@ -46,8 +67,12 @@ node_types:
     derived_from: tosca.nodes.nfv.VNF
     artifacts:
       image:
-        type: tosca:Deployment.Image
+        type: tosca.artifacts.nfv.SwImage
         file: ../Files/image.tar
+        properties:
+          checksum:
+            algorithm: sha-256
+            hash: '%(image_hash)s'
       install:
         type: tosca:Implementation
         file: ../Files/scripts/install.sh
@@ -65,7 +90,15 @@ topology_template:
         product_name: Example VNF
         software_version: 1.0.0
         vnfm_info: [ 'etsivnfm:v3.3.1', '0:example-vnfm' ]
+      interfaces:
+        Standard:
+          operations:
+            # Name of an artifact (TOSCA 1.3 section 3.6.15), not a file
+            create: install
 '''
+
+IMAGE = 'image\n'
+IMAGE_HASH = hashlib.sha256(IMAGE.encode()).hexdigest()
 
 METADATA = '''metadata:
 vnfd_id: 2116fd24-83f2-416b-bf3c-ca1964793aca
@@ -96,12 +129,33 @@ def openssl(*args):
     subprocess.run(('openssl',) + args, check=True, capture_output=True)
 
 
-def sign(keys, path, out, certs=True, pem=True):
+def sign(keys, path, out, certs=True, pem=True, ber=False):
     args = ['cms', '-sign', '-binary', '-in', path, '-signer', keys + '/cert.pem', '-inkey', keys + '/key.pem',
             '-outform', 'PEM' if pem else 'DER', '-out', out]
     if not certs:
         args.append('-nocerts')
+    if ber:
+        # Indefinite-length (BER) encoding
+        args.append('-stream')
     openssl(*args)
+
+
+def sign_manifest(keys, root, manifest, name='vnfd.mf'):
+    write(root, name, manifest)
+    signature = os.path.join(tempfile.mkdtemp(), name + '.cms')
+    sign(keys, os.path.join(root, name), signature)
+    with open(signature) as f:
+        write(root, name, manifest + f.read())
+
+
+def zip_directory(root, path):
+    # Deterministic, so that regenerating does not change the file
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name in files(root, None):
+            info = zipfile.ZipInfo(name, date_time=(2020, 8, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            with open(os.path.join(root, name), 'rb') as f:
+                z.writestr(info, f.read())
 
 
 def digest(root, path, algorithm='SHA-256'):
@@ -116,7 +170,7 @@ def files(root, manifest):
     for d, _, names in os.walk(root):
         for name in names:
             path = os.path.relpath(os.path.join(d, name), root)
-            if path != manifest:
+            if (manifest is None) or (path != manifest):
                 result.append(path)
     return sorted(result)
 
@@ -136,12 +190,12 @@ def blocks(root, manifest, overrides={}, skip=()):
     return '\n'.join(lines)
 
 
-def base(root, meta_extra):
+def base(root, meta_extra, image_hash=IMAGE_HASH):
     if os.path.exists(root):
         shutil.rmtree(root)
     write(root, 'TOSCA-Metadata/TOSCA.meta', META + meta_extra)
-    write(root, 'Definitions/vnfd.yaml', VNFD)
-    write(root, 'Files/image.tar', 'image\n')
+    write(root, 'Definitions/vnfd.yaml', VNFD % {'image_hash': image_hash})
+    write(root, 'Files/image.tar', IMAGE)
     write(root, 'Files/scripts/install.sh', '#!/bin/sh\necho install\n')
     write(root, 'Files/ChangeLog.txt', CHANGE_LOG)
     write(root, 'Files/Licenses/LICENSE.txt', 'Example license term for the whole VNF\n')
@@ -164,16 +218,19 @@ ETSI-Entry-Certificate: Files/Certificates/vnfd.cert
     # Sibling certificate file (alternative 1a)
     sign(keys, os.path.join(root, 'Files/scripts/install.sh'), os.path.join(root, 'Files/scripts/install.sh.sig.cms'), certs=False)
     shutil.copy(keys + '/cert.pem', os.path.join(root, 'Files/scripts/install.sh.cert'))
+    # Non-MANO artifact, indefinite-length (BER) encoded signature with the certificate
+    sign(keys, os.path.join(root, 'Files/onap/ves.yaml'), os.path.join(root, 'Files/onap/ves.yaml.sig.cms'), pem=False, ber=True)
 
-    manifest = METADATA + '\n' + blocks(root, 'vnfd.mf') + '''non_mano_artifact_sets:
+    # The algorithm may be indicated in the hash instead of "Algorithm" (SOL004 clause 4.3.2)
+    tests = 'Files/Tests/README.txt'
+    metadata = METADATA.replace('2020-08-01T10:00:00+03:00', '2020-08-01t10:00:00z')
+    manifest = metadata + '\n' + blocks(root, 'vnfd.mf', overrides={
+        tests: (None, 'SHA-256:' + digest(root, tests)),
+    }) + '''non_mano_artifact_sets:
 onap_ves_events:
 Source: Files/onap/ves.yaml
 '''
-    write(root, 'vnfd.mf', manifest)
-    signature = os.path.join(tempfile.mkdtemp(), 'vnfd.mf.cms')
-    sign(keys, os.path.join(root, 'vnfd.mf'), signature)
-    with open(signature) as f:
-        write(root, 'vnfd.mf', manifest + f.read())
+    sign_manifest(keys, root, manifest)
 
 
 def problems():
@@ -182,7 +239,11 @@ def problems():
 Entry-Manifest: VNFD.mf
 ETSI-Entry-Change-Log: Files/ChangeLog.txt
 ETSI-Entry-Tests: Files/Testing
-''')
+''', image_hash='0' * 64)
+    # Software image path relative to the root of the archive instead of to the document
+    with open(os.path.join(root, 'Definitions/vnfd.yaml')) as f:
+        vnfd = f.read()
+    write(root, 'Definitions/vnfd.yaml', vnfd.replace('file: ../Files/image.tar', 'file: Files/image.tar'))
     write(root, 'Files/ChangeLog.txt', CHANGE_LOG.replace('1.0 (', '0.9 ('))
     write(root, 'README.txt', 'Example VNF\n')
     write(root, 'Files/extra.txt', 'not in manifest\n')
@@ -239,6 +300,101 @@ trailing content
     write(root, 'vnfd.mf', manifest)
 
 
+def checks(keys):
+    root = os.path.join(HERE, 'sol004-checks')
+    base(root, '''ETSI-Entry-Manifest: vnfd.mf
+ETSI-Entry-Change-Log: Files/ChangeLog.txt
+ETSI-Entry-Certificate: Files/Certificates/vnfd.cert
+
+ETSI-Entry-Licenses: Files/Licenses
+
+Name: Files/scripts/missing.sh
+Content-Type: application/x-sh
+''', image_hash='0' * 64)
+    write(root, 'Files/ChangeLog.txt', CHANGE_LOG.replace('1.0 (', '1.0.1 ('))
+    # Operation implementation artifact that is not signed
+    write(root, 'Files/scripts/configure.sh', '#!/bin/sh\necho configure\n')
+    with open(os.path.join(root, 'Definitions/vnfd.yaml')) as f:
+        vnfd = f.read()
+    write(root, 'Definitions/vnfd.yaml', vnfd.replace('''            create: install
+''', '''            create: install
+            configure: ../Files/scripts/configure.sh
+'''))
+    os.makedirs(os.path.join(root, 'Files/Certificates'))
+    shutil.copy(keys + '/cert.pem', os.path.join(root, 'Files/Certificates/vnfd.cert'))
+    # Both certificate file naming schemes
+    sign(keys, os.path.join(root, 'Files/image.tar'), os.path.join(root, 'Files/image.tar.sig.cms'), certs=False)
+    shutil.copy(keys + '/cert.pem', os.path.join(root, 'Files/image.tar.cert'))
+    sign(keys, os.path.join(root, 'Files/scripts/install.sh'), os.path.join(root, 'Files/scripts/install.sh.sig.cms'), certs=False)
+    shutil.copy(keys + '/cert.pem', os.path.join(root, 'Files/scripts/install.cert'))
+    # Certificates-only PKCS#7 (no signer)
+    openssl('crl2pkcs7', '-nocrl', '-certfile', keys + '/cert.pem', '-out', os.path.join(root, 'Files/onap/ves.yaml.sig.cms'))
+
+    manifest = METADATA + '\n' + blocks(root, 'vnfd.mf') + '''non_mano_artifact_sets:
+onap_ves_events:
+Source: Files/onap/ves.yaml
+'''
+    sign_manifest(keys, root, manifest)
+
+
+NO_META_VNFD_METADATA = '''metadata:
+  template_name: Example VNF
+  template_author: Example
+  template_version: '1.1'
+
+'''
+
+
+def no_meta(root, signed=None, version="'1.1'"):
+    # CSAR without TOSCA-Metadata directory (SOL004 clause 4.1.3)
+    if os.path.exists(root):
+        shutil.rmtree(root)
+    vnfd = (VNFD % {'image_hash': IMAGE_HASH}) \
+        .replace('description:', NO_META_VNFD_METADATA.replace("'1.1'", version) + 'description:', 1) \
+        .replace('../Files/', 'Files/')
+    write(root, 'vnfd.yaml', vnfd)
+    write(root, 'Files/image.tar', IMAGE)
+    write(root, 'Files/scripts/install.sh', '#!/bin/sh\necho install\n')
+    write(root, 'Tests/README.txt', 'Example VNF tests\n')
+    if signed is not None:
+        write(root, 'ChangeLog.txt', CHANGE_LOG)
+        write(root, 'Licenses/LICENSE.txt', 'Example license term for the whole VNF\n')
+
+
+def no_meta_packages(keys):
+    # Option 2: the complete CSAR is signed, in a folder of the zip file with its signature and
+    # certificate, and the manifest has a digest only for the image
+    root = os.path.join(HERE, 'sol004-signed')
+    if os.path.exists(root):
+        shutil.rmtree(root)
+    inner = tempfile.mkdtemp()
+    no_meta(inner, signed=True)
+    shutil.copy(keys + '/cert.pem', os.path.join(inner, 'vnfd.cert'))
+    # Artifacts are signed individually in option 2 too (SOL004 table 5.2-1)
+    sign(keys, os.path.join(inner, 'Files/image.tar'), os.path.join(inner, 'Files/image.tar.sig.cms'))
+    sign(keys, os.path.join(inner, 'Files/scripts/install.sh'), os.path.join(inner, 'Files/scripts/install.sh.sig.cms'))
+    sign_manifest(keys, inner, METADATA + '\n' + blocks(inner, 'vnfd.mf', overrides=dict(
+        (path, (None, '')) for path in files(inner, 'vnfd.mf') if path != 'Files/image.tar')))
+    os.makedirs(os.path.join(root, 'package'))
+    csar = os.path.join(root, 'package/vnfd.csar')
+    zip_directory(inner, csar)
+    sign(keys, csar, os.path.join(root, 'package/vnfd.cms'))
+    shutil.copy(keys + '/cert.pem', os.path.join(root, 'package/vnfd.cert'))
+    shutil.rmtree(inner)
+
+    # Option 2 without signature of the complete CSAR
+    root = os.path.join(HERE, 'sol004-signed-problems')
+    if os.path.exists(root):
+        shutil.rmtree(root)
+    inner = tempfile.mkdtemp()
+    no_meta(inner, version="'1.0'")
+    sign_manifest(keys, inner, METADATA + '\n' + blocks(inner, 'vnfd.mf', overrides=dict(
+        (path, (None, '')) for path in files(inner, 'vnfd.mf'))))
+    os.makedirs(root)
+    zip_directory(inner, os.path.join(root, 'vnfd.csar'))
+    shutil.rmtree(inner)
+
+
 if __name__ == '__main__':
     keys = tempfile.mkdtemp()
     openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '36500', '-subj', '/CN=Example VNF provider',
@@ -246,4 +402,6 @@ if __name__ == '__main__':
     valid(keys)
     problems()
     signatures(keys)
+    checks(keys)
+    no_meta_packages(keys)
     shutil.rmtree(keys)

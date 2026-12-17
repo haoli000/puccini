@@ -18,6 +18,8 @@ func (self *Context) Parse(context contextpkg.Context) (*normal.ServiceTemplate,
 	problems := self.GetProblems()
 
 	if !ok {
+		// The archive can still be checked
+		self.CheckPackage(context, nil)
 		return nil, errors.New("read error")
 	}
 
