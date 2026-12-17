@@ -1,3 +1,5 @@
+version: 2
+
 
 builds:
 
@@ -6,6 +8,7 @@ builds:
   binary: puccini-tosca
   goarch:
   - amd64
+  - arm64
   - wasm
   goos:
   - linux
@@ -22,6 +25,7 @@ builds:
   binary: puccini-clout
   goarch:
   - amd64
+  - arm64
   - wasm
   goos:
   - linux
@@ -38,6 +42,7 @@ builds:
   binary: puccini-csar
   goarch:
   - amd64
+  - arm64
   - wasm
   goos:
   - linux
@@ -54,8 +59,8 @@ nfpms:
 - formats:
   - rpm
   - deb
-  homepage: https://github.com/tliron/go-puccini
-  maintainer: Tal Liron <tal.liron@gmail.com>
+  homepage: https://github.com/haoli000/puccini
+  maintainer: Hao Li <mr.hao.li@gmail.com>
   description: Deliberately stateless cloud topology management and deployment tools based on TOSCA.
   license: Apache 2.0
 
@@ -70,7 +75,8 @@ archives:
 
   format_overrides:
   - goos: windows
-    format: zip
+    formats:
+    - zip
 
 checksum:
 
@@ -82,5 +88,5 @@ release:
   #prerelease: true
 
   github:
-    owner: tliron
-    name: go-puccini
+    owner: haoli000
+    name: puccini
