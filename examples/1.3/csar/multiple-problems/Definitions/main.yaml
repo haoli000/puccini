@@ -1,0 +1,25 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+interface_types:
+
+  # Read problem: "operations" must be a map
+  Broken:
+    derived_from: tosca:Root
+    operations:
+
+node_types:
+
+  Packaged:
+    derived_from: tosca:Root
+    artifacts:
+      # Normalization problem: §3.6.8.2, relative to this document, so "Definitions/Files/image.tar"
+      image:
+        type: tosca:Deployment.Image
+        file: Files/image.tar
+
+topology_template:
+
+  node_templates:
+
+    packaged:
+      type: Packaged

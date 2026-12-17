@@ -44,7 +44,11 @@ func (self *Context) read(context contextpkg.Context, promise util.Promise, pars
 
 	// TODO: allow override of CSAR format
 	if format := parsingContext.URL.Format(); csar.IsValidFormat(format) {
-		if url, repositoryUrl, err := csar.GetServiceTemplateURL(context, parsingContext.URL, format, serviceTemplateName); err == nil {
+		url, repositoryUrl, metaProblems, err := csar.GetServiceTemplateURLWithMetaProblems(context, parsingContext.URL, format, serviceTemplateName)
+		for _, metaProblem := range metaProblems {
+			parsingContext.ReportError(metaProblem)
+		}
+		if err == nil {
 			parsingContext.URL = url
 			parsingContext.RepositoryURL = repositoryUrl
 		} else {

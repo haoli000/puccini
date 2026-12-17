@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	contextpkg "context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -61,52 +62,50 @@ func NewMetaFor(context contextpkg.Context, csarUrl exturl.URL, format string) (
 	}
 }
 
+// Returns all the problems found in TOSCA.meta (joined). The returned meta is non-nil if the file
+// could be read, and then holds whatever fields could be parsed.
 func ReadMeta(reader io.Reader) (*Meta, error) {
-	map_, err := parseMeta(reader)
-	if err != nil {
-		return nil, err
+	map_, errs := parseMeta(reader)
+	if map_ == nil {
+		return nil, errors.Join(errs...)
 	}
 
-	if err = requireMeta(map_, "TOSCA-Meta-File-Version", "CSAR-Version", "Created-By"); err != nil {
-		return nil, err
-	}
+	errs = append(errs, requireMeta(map_, "TOSCA-Meta-File-Version", "CSAR-Version", "Created-By")...)
 
 	var self Meta
 
-	for name, value := range map_ {
-		var err error
-		switch name {
-		case "TOSCA-Meta-File-Version":
-			if self.Version, err = ParseVersion(value); err != nil {
-				return nil, err
-			}
-			if !hasVersionMeta(*self.Version, MetaVersions) {
-				return nil, fmt.Errorf("unsupported \"TOSCA-Meta-File-Version\" in TOSCA.meta: %s", self.Version.String())
-			}
-
-		case "CSAR-Version":
-			if self.CsarVersion, err = ParseVersion(value); err != nil {
-				return nil, err
-			}
-			if !hasVersionMeta(*self.CsarVersion, CsarVersions) {
-				return nil, fmt.Errorf("unsupported \"CSAR-Version\" in TOSCA.meta: %s", self.CsarVersion.String())
-			}
-
-		case "Created-By":
-			self.CreatedBy = value
-
-		case "Entry-Definitions":
-			self.EntryDefinitions = value
-
-		case "Other-Definitions":
-			// Added in TOSCA-Meta-File-Version 1.1
-			if self.OtherDefinitions, err = ParseStringList(value); err != nil {
-				return nil, err
-			}
+	if value, ok := map_["TOSCA-Meta-File-Version"]; ok {
+		if version, err := ParseVersion(value); err != nil {
+			errs = append(errs, err)
+		} else if !hasVersionMeta(*version, MetaVersions) {
+			errs = append(errs, fmt.Errorf("unsupported \"TOSCA-Meta-File-Version\" in TOSCA.meta: %s", version.String()))
+		} else {
+			self.Version = version
 		}
 	}
 
-	return &self, nil
+	if value, ok := map_["CSAR-Version"]; ok {
+		if version, err := ParseVersion(value); err != nil {
+			errs = append(errs, err)
+		} else if !hasVersionMeta(*version, CsarVersions) {
+			errs = append(errs, fmt.Errorf("unsupported \"CSAR-Version\" in TOSCA.meta: %s", version.String()))
+		} else {
+			self.CsarVersion = version
+		}
+	}
+
+	self.CreatedBy = map_["Created-By"]
+	self.EntryDefinitions = map_["Entry-Definitions"]
+
+	if value, ok := map_["Other-Definitions"]; ok {
+		// Added in TOSCA-Meta-File-Version 1.1
+		var err error
+		if self.OtherDefinitions, err = ParseStringList(value); err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return &self, errors.Join(errs...)
 }
 
 func ReadMetaFromPath(path string) (*Meta, error) {
@@ -280,8 +279,9 @@ func ParseStringList(value string) ([]string, error) {
 
 // Utils
 
-func parseMeta(reader io.Reader) (map[string]string, error) {
+func parseMeta(reader io.Reader) (map[string]string, []error) {
 	map_ := make(map[string]string)
+	var errs []error
 
 	scanner := bufio.NewScanner(reader)
 
@@ -305,7 +305,9 @@ func parseMeta(reader io.Reader) (map[string]string, error) {
 
 		split := strings.Split(line, ": ")
 		if len(split) != 2 {
-			return nil, fmt.Errorf("malformed line %d in TOSCA.meta: %s", lineNumber, line)
+			errs = append(errs, fmt.Errorf("malformed line %d in TOSCA.meta: %s", lineNumber, line))
+			current = ""
+			continue
 		}
 
 		// New current name
@@ -316,19 +318,20 @@ func parseMeta(reader io.Reader) (map[string]string, error) {
 	}
 
 	if err := scanner.Err(); err != nil {
-		return nil, err
+		return nil, append(errs, err)
 	}
 
-	return map_, nil
+	return map_, errs
 }
 
-func requireMeta(data map[string]string, names ...string) error {
+func requireMeta(data map[string]string, names ...string) []error {
+	var errs []error
 	for _, name := range names {
 		if _, ok := data[name]; !ok {
-			return fmt.Errorf("TOSCA.meta does not contain required %q", name)
+			errs = append(errs, fmt.Errorf("TOSCA.meta does not contain required %q", name))
 		}
 	}
-	return nil
+	return errs
 }
 
 func hasVersionMeta(version Version, versions []Version) bool {

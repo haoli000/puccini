@@ -30,20 +30,44 @@ func GetDefaultServiceTemplateURL(context contextpkg.Context, csarUrl exturl.URL
 }
 
 func GetServiceTemplateURL(context contextpkg.Context, csarUrl exturl.URL, format string, serviceTemplateName string) (exturl.URL, exturl.URL, error) {
+	url, repositoryUrl, _, err := GetServiceTemplateURLWithMetaProblems(context, csarUrl, format, serviceTemplateName)
+	return url, repositoryUrl, err
+}
+
+// Like GetServiceTemplateURL, but continues with a TOSCA.meta that has problems, as long as the
+// service template can still be located, returning the problems separately so that they can all
+// be reported together with those of the service template
+func GetServiceTemplateURLWithMetaProblems(context contextpkg.Context, csarUrl exturl.URL, format string, serviceTemplateName string) (exturl.URL, exturl.URL, []error, error) {
 	if format == "" {
 		format = csarUrl.Format()
 	}
 
+	var metaProblems []error
 	meta, err := ReadMetaFromURL(context, csarUrl, format)
 	if err != nil {
 		if exturl.IsNotFound(err) {
 			if meta, err = NewMetaFor(context, csarUrl, format); err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
+			}
+		} else if meta != nil {
+			if joined, ok := err.(interface{ Unwrap() []error }); ok {
+				metaProblems = joined.Unwrap()
+			} else {
+				metaProblems = []error{err}
 			}
 		} else {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 	}
+
+	url, repositoryUrl, err := getServiceTemplateURL(context, csarUrl, format, serviceTemplateName, meta)
+	if err != nil {
+		return nil, nil, metaProblems, err
+	}
+	return url, repositoryUrl, metaProblems, nil
+}
+
+func getServiceTemplateURL(context contextpkg.Context, csarUrl exturl.URL, format string, serviceTemplateName string, meta *Meta) (exturl.URL, exturl.URL, error) {
 
 	if (serviceTemplateName == "") || (serviceTemplateName == "0") {
 		// Default entry point

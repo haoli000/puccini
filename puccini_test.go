@@ -173,6 +173,13 @@ func TestCSAR(t *testing.T) {
 		`path "Definitions/missing.yaml" not found in archive`)
 	context.compileProblems(csar("root-relative-artifact"),
 		`artifacts["image"]: invalid URL: Files/image.tar`)
+	// All problems are reported together, not just those of the first failing phase
+	context.compileProblems(csar("multiple-problems"),
+		`malformed version in TOSCA.meta: '1.0'`,
+		`unsupported "CSAR-Version" in TOSCA.meta: 1.0`,
+		`TOSCA.meta does not contain required "Created-By"`,
+		`operations: "null" instead of "map"`,
+		`artifacts["image"]: invalid URL: Files/image.tar`)
 }
 
 func (self *Context) exampleURL(url string) exturl.URL {

@@ -2,6 +2,7 @@ package commands
 
 import (
 	contextpkg "context"
+	"fmt"
 	"sort"
 	"time"
 
@@ -111,11 +112,29 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 
 	parserContext.MergeProblems()
 	problems := parserContext.GetProblems()
-	FailOnProblems(problems)
 
 	if !ok {
 		// Stop here if failed to read
+		FailOnProblems(problems)
 		util.Exit(1)
+	}
+
+	// Continue through all phases even if there are problems, so that all problems are reported
+	// together; we still fail at the end (or at --stop) if there are any
+	defer func() {
+		if r := recover(); r != nil {
+			parserContext.MergeProblems()
+			if problems.Empty() {
+				// Not caused by earlier problems
+				panic(r)
+			}
+			problems.ReportError(fmt.Errorf("could not continue validation after the problems above: %v", r))
+			FailOnProblems(problems)
+		}
+	}()
+	failOnProblems := func() {
+		parserContext.MergeProblems()
+		FailOnProblems(problems)
 	}
 
 	if ToPrintPhase(1) {
@@ -128,6 +147,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	}
 
 	if stopAtPhase == 1 {
+		failOnProblems()
 		return parserContext, nil
 	}
 
@@ -144,6 +164,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	}
 
 	if stopAtPhase == 2 {
+		failOnProblems()
 		return parserContext, nil
 	}
 
@@ -159,6 +180,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	}
 
 	if stopAtPhase == 3 {
+		failOnProblems()
 		return parserContext, nil
 	}
 
@@ -177,10 +199,12 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	}
 
 	if stopAtPhase == 4 {
+		failOnProblems()
 		return parserContext, nil
 	}
 
 	if parserContext.Root == nil {
+		failOnProblems()
 		return parserContext, nil
 	}
 
@@ -201,6 +225,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	}
 
 	if stopAtPhase == 5 {
+		failOnProblems()
 		return parserContext, nil
 	}
 
@@ -215,11 +240,9 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 				util.FailOnError(err)
 			}
 		}
+		failOnProblems()
 		return parserContext, nil
 	}
-
-	parserContext.MergeProblems()
-	FailOnProblems(problems)
 
 	// Phase 6: Normalization
 	if serviceTemplate, ok := parserContext.Normalize(); ok {
