@@ -15,6 +15,8 @@ builds:
   - darwin
   - windows
   - js
+  flags:
+  - -trimpath
   ldflags:
   - -X 'github.com/tliron/go-kutil/version.GitVersion={{.Env.VERSION}}'
   - -X 'github.com/tliron/go-kutil/version.GitRevision={{.Env.REVISION}}'
@@ -32,6 +34,8 @@ builds:
   - darwin
   - windows
   - js
+  flags:
+  - -trimpath
   ldflags:
   - -X 'github.com/tliron/go-kutil/version.GitVersion={{.Env.VERSION}}'
   - -X 'github.com/tliron/go-kutil/version.GitRevision={{.Env.REVISION}}'
@@ -49,6 +53,8 @@ builds:
   - darwin
   - windows
   - js
+  flags:
+  - -trimpath
   ldflags:
   - -X 'github.com/tliron/go-kutil/version.GitVersion={{.Env.VERSION}}'
   - -X 'github.com/tliron/go-kutil/version.GitRevision={{.Env.REVISION}}'
