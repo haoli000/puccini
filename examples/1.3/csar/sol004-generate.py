@@ -62,9 +62,54 @@ node_types:
       vnfm_info:
         type: list
         entry_schema: string
+      flavour_id:
+        type: string
+      flavour_description:
+        type: string
 
+  # Minimal version of the ETSI GS NFV-SOL 001 VDU node type
+  tosca.nodes.nfv.Vdu.Compute:
+    derived_from: tosca:Root
+
+  # The required properties have their values as constraints and default values (ETSI GS NFV-SOL
+  # 001 clause 6.8.1.8)
   Example.VNF:
     derived_from: tosca.nodes.nfv.VNF
+    properties:
+      descriptor_id:
+        type: string
+        constraints: [ valid_values: [ 2116fd24-83f2-416b-bf3c-ca1964793aca ] ]
+        default: 2116fd24-83f2-416b-bf3c-ca1964793aca
+      descriptor_version:
+        type: string
+        constraints: [ valid_values: [ '1.0' ] ]
+        default: '1.0'
+      provider:
+        type: string
+        constraints: [ valid_values: [ Example ] ]
+        default: Example
+      product_name:
+        type: string
+        constraints: [ valid_values: [ Example VNF ] ]
+        default: Example VNF
+      software_version:
+        type: string
+        constraints: [ equal: 1.0.0 ]
+        default: 1.0.0
+      vnfm_info:
+        type: list
+        entry_schema:
+          type: string
+          constraints: [ valid_values: [ 'etsivnfm:v3.3.1', '0:example-vnfm' ] ]
+        default: [ 'etsivnfm:v3.3.1', '0:example-vnfm' ]
+      flavour_id:
+        type: string
+        constraints: [ valid_values: [ simple ] ]
+        default: simple
+      flavour_description:
+        type: string
+        constraints: [ valid_values: [ '' ] ]
+        default: ''
     artifacts:
       image:
         type: tosca.artifacts.nfv.SwImage
@@ -79,22 +124,22 @@ node_types:
 
 topology_template:
 
+  # Single deployment flavour design (ETSI GS NFV-SOL 001 clause 6.11.3)
+  substitution_mappings:
+    node_type: Example.VNF
+
   node_templates:
 
     vnf:
       type: Example.VNF
-      properties:
-        descriptor_id: 2116fd24-83f2-416b-bf3c-ca1964793aca
-        descriptor_version: '1.0'
-        provider: Example
-        product_name: Example VNF
-        software_version: 1.0.0
-        vnfm_info: [ 'etsivnfm:v3.3.1', '0:example-vnfm' ]
       interfaces:
         Standard:
           operations:
-            # Name of an artifact (TOSCA 1.3 section 3.6.15), not a file
+            # Name of an artifact (TOSCA 1.3 section 3.6.16), not a file
             create: install
+
+    vdu:
+      type: tosca.nodes.nfv.Vdu.Compute
 '''
 
 IMAGE = 'image\n'
@@ -109,6 +154,15 @@ vnf_software_version: 1.0.0
 vnf_package_version: 1.0
 compatible_specification_versions: 2.7.1, 3.3.1
 vnfm_info: etsivnfm:v3.3.1, 0:example-vnfm
+'''
+
+# Without compatible_specification_versions, a package conforming to a version prior to 2.7.1
+# (table 4.3.2-1 note 4)
+LEGACY_METADATA = '''metadata:
+vnf_provider_id: Example
+vnf_product_name: Example VNF
+vnf_release_date_time: 2020-08-01T10:00:00+03:00
+vnf_package_version: 1.0
 '''
 
 CHANGE_LOG = '''Example VNF package change history
@@ -138,6 +192,20 @@ def sign(keys, path, out, certs=True, pem=True, ber=False):
         # Indefinite-length (BER) encoding
         args.append('-stream')
     openssl(*args)
+
+
+def sign_all(keys, root, manifest):
+    # Signs each artifact that is not signed yet (SOL004 clause 5.4): all files except the
+    # manifest, signatures and certificates
+    signed = set()
+    for path in files(root, manifest):
+        if '.sig.' in os.path.basename(path):
+            signed.add(path.split('.sig.')[0])
+    for path in files(root, manifest):
+        if ('.sig.' in os.path.basename(path)) or path.endswith('.cert'):
+            continue
+        if (path not in signed) and (os.path.splitext(path)[0] not in signed):
+            sign(keys, os.path.join(root, path), os.path.join(root, path + '.sig.cms'))
 
 
 def sign_manifest(keys, root, manifest, name='vnfd.mf'):
@@ -220,6 +288,8 @@ ETSI-Entry-Certificate: Files/Certificates/vnfd.cert
     shutil.copy(keys + '/cert.pem', os.path.join(root, 'Files/scripts/install.sh.cert'))
     # Non-MANO artifact, indefinite-length (BER) encoded signature with the certificate
     sign(keys, os.path.join(root, 'Files/onap/ves.yaml'), os.path.join(root, 'Files/onap/ves.yaml.sig.cms'), pem=False, ber=True)
+    # All other files, including TOSCA.meta, the VNFD, the change log, licenses and tests
+    sign_all(keys, root, 'vnfd.mf')
 
     # The algorithm may be indicated in the hash instead of "Algorithm" (SOL004 clause 4.3.2)
     tests = 'Files/Tests/README.txt'
@@ -243,7 +313,24 @@ ETSI-Entry-Tests: Files/Testing
     # Software image path relative to the root of the archive instead of to the document
     with open(os.path.join(root, 'Definitions/vnfd.yaml')) as f:
         vnfd = f.read()
-    write(root, 'Definitions/vnfd.yaml', vnfd.replace('file: ../Files/image.tar', 'file: Files/image.tar'))
+    write(root, 'Definitions/vnfd.yaml', vnfd
+          .replace('file: ../Files/image.tar', 'file: Files/image.tar')
+          .replace('    node_type: Example.VNF\n', '    node_type: tosca.nodes.nfv.VNF\n')
+          .replace('''    vdu:
+''', '''    generic:
+      type: tosca.nodes.nfv.VNF
+      properties:
+        descriptor_id: 2116fd24-83f2-416b-bf3c-ca1964793aca
+        descriptor_version: '1.0'
+        provider: Example
+        product_name: Example VNF
+        software_version: 1.0.0
+        vnfm_info: [ 'etsivnfm:v3.3.1', '0:example-vnfm' ]
+        flavour_id: simple
+        flavour_description: ''
+
+    vdu:
+'''))
     write(root, 'Files/ChangeLog.txt', CHANGE_LOG.replace('1.0 (', '0.9 ('))
     write(root, 'README.txt', 'Example VNF\n')
     write(root, 'Files/extra.txt', 'not in manifest\n')
@@ -316,10 +403,28 @@ Content-Type: application/x-sh
     write(root, 'Files/scripts/configure.sh', '#!/bin/sh\necho configure\n')
     with open(os.path.join(root, 'Definitions/vnfd.yaml')) as f:
         vnfd = f.read()
-    write(root, 'Definitions/vnfd.yaml', vnfd.replace('''            create: install
+    # ETSI GS NFV-SOL 001 clauses 6.8.1.8 and 6.11.3: no constraint for "provider", no default for
+    # "product_name", a "flavour_description" default that is not empty, no substitution mappings
+    # and no node templates other than the VNF
+    vnfd = vnfd.replace('''            create: install
 ''', '''            create: install
             configure: ../Files/scripts/configure.sh
-'''))
+''') \
+        .replace("        constraints: [ valid_values: [ Example ] ]\n", "") \
+        .replace("        default: Example VNF\n", "") \
+        .replace("""        constraints: [ valid_values: [ '' ] ]
+        default: ''""", """        constraints: [ valid_values: [ ' ' ] ]
+        default: ' '""") \
+        .replace('''  # Single deployment flavour design (ETSI GS NFV-SOL 001 clause 6.11.3)
+  substitution_mappings:
+    node_type: Example.VNF
+
+''', '') \
+        .replace('''
+    vdu:
+      type: tosca.nodes.nfv.Vdu.Compute
+''', '')
+    write(root, 'Definitions/vnfd.yaml', vnfd)
     os.makedirs(os.path.join(root, 'Files/Certificates'))
     shutil.copy(keys + '/cert.pem', os.path.join(root, 'Files/Certificates/vnfd.cert'))
     # Both certificate file naming schemes
@@ -373,7 +478,8 @@ def no_meta_packages(keys):
     # Artifacts are signed individually in option 2 too (SOL004 table 5.2-1)
     sign(keys, os.path.join(inner, 'Files/image.tar'), os.path.join(inner, 'Files/image.tar.sig.cms'))
     sign(keys, os.path.join(inner, 'Files/scripts/install.sh'), os.path.join(inner, 'Files/scripts/install.sh.sig.cms'))
-    sign_manifest(keys, inner, METADATA + '\n' + blocks(inner, 'vnfd.mf', overrides=dict(
+    sign_all(keys, inner, 'vnfd.mf')
+    sign_manifest(keys, inner, LEGACY_METADATA + '\n' + blocks(inner, 'vnfd.mf', overrides=dict(
         (path, (None, '')) for path in files(inner, 'vnfd.mf') if path != 'Files/image.tar')))
     os.makedirs(os.path.join(root, 'package'))
     csar = os.path.join(root, 'package/vnfd.csar')

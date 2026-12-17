@@ -71,6 +71,17 @@ var sol004RequiredManifestMetadataNames = []string{
 	"vnfm_info",
 }
 
+// Table 4.3.2-1 note 4: without compatible_specification_versions "it shall be assumed that the
+// package conforms to some previous version of the present document, i.e. a version prior to
+// 2.7.1 and the package shall be considered valid". Prior to 2.7.1 (e.g. V2.6.1), table 4.3.2-1
+// only had these names.
+var sol004LegacyManifestMetadataNames = []string{
+	"vnf_provider_id",
+	"vnf_product_name",
+	"vnf_release_date_time",
+	"vnf_package_version",
+}
+
 // SOL004 table 4.3.2-1 notes 1 and 2 against the VNF node properties of ETSI GS NFV-SOL 001
 var sol004ManifestVNFProperties = []struct {
 	Name     string
@@ -161,8 +172,6 @@ type SOL004Check struct {
 	EntryDefinitions string
 	// The metadata of the main TOSCA definitions YAML file, nil if unknown
 	TemplateMetadata map[string]string
-	// Paths in the archive of the artifacts declared in the VNFD
-	Artifacts []string
 	// URLs of the artifacts declared in the VNFD that are not in the archive
 	ExternalArtifacts []string
 	// URLs of other files referenced from the package that are not in the archive (e.g. imports)
@@ -646,7 +655,12 @@ func (self *SOL004Check) checkManifest(manifest *manifest, certificate string) {
 	path := manifest.Path
 
 	// Metadata (SOL004 clause 4.3.2)
-	for _, name := range sol004RequiredManifestMetadataNames {
+	required := sol004RequiredManifestMetadataNames
+	if _, ok := manifest.Metadata["compatible_specification_versions"]; !ok {
+		required = sol004LegacyManifestMetadataNames
+		log.Infof("manifest metadata does not contain \"compatible_specification_versions\": assuming a VNF package conforming to a version of ETSI GS NFV-SOL 004 prior to 2.7.1 (table 4.3.2-1 note 4)")
+	}
+	for _, name := range required {
 		if _, ok := manifest.Metadata[name]; !ok {
 			self.report(path, -1, "manifest metadata does not contain required %q (ETSI GS NFV-SOL 004 clause 4.3.2)", name)
 		}
@@ -988,38 +1002,39 @@ func (self *SOL004Check) checkArtifactSignatures(manifest *manifest, certificate
 	signatureSchemes := make(map[string]string)
 	certificateSchemes := make(map[string]string)
 
-	// Artifacts are those declared in the VNFD and in TOSCA.meta blocks (SOL004 clause 4.1.2.1), and
-	// the non-MANO artifacts (SOL004 clause 4.3.7)
-	candidates := append([]string(nil), self.Artifacts...)
+	// All artifacts shall be signed individually (SOL004 clause 5.4). An artifact is any file of the
+	// package: table 5.2-1 has a "digest per artifact" where clause 5.2 has a digest for "each
+	// individual file", and clause 4.1.2.3 calls the files of clauses 4.3.2 to 4.3.6 artifacts
+	// (see also the examples of annex A, which sign the TOSCA.meta file and the VNFD too). Not
+	// signed individually are the manifest file (it is signed itself, SOL004 clause 5.3), the
+	// signature files and the certificate files.
 	if self.Meta != nil {
 		for _, block := range self.Meta.Blocks {
 			if name, ok := block["Name"]; ok {
 				if path := cleanPath(name); !self.has(path) {
 					self.report(TOSCA_META_PATH, -1, "TOSCA.meta block declares a file that is not in the archive: %q (TOSCA-Simple-Profile-YAML-v1.1 clause 6.2)", name)
-				} else {
-					candidates = append(candidates, path)
 				}
 			}
 		}
 	}
+
+	notArtifacts := map[string]bool{self.manifestPath: true, self.certificatePath: true}
 	if manifest != nil {
-		for _, set := range manifest.NonManoSets {
-			for _, source := range set.Sources {
-				candidates = append(candidates, source.Value)
+		for _, block := range manifest.Blocks {
+			for _, entry := range []*manifestEntry{block.Signature, block.Cert} {
+				if entry != nil {
+					notArtifacts[cleanPath(entry.Value)] = true
+				}
 			}
 		}
 	}
 
-	artifacts := make([]string, 0, len(candidates))
-	seen := make(map[string]bool)
-	for _, artifact := range candidates {
-		artifact = cleanPath(artifact)
-		if !seen[artifact] && (artifact != self.manifestPath) {
-			seen[artifact] = true
-			artifacts = append(artifacts, artifact)
+	var artifacts []string
+	for _, path := range self.paths {
+		if !notArtifacts[path] && !isSignatureOrCertificateFile(path) {
+			artifacts = append(artifacts, path)
 		}
 	}
-	sort.Strings(artifacts)
 
 	for _, artifact := range artifacts {
 		if !self.has(artifact) {
@@ -1249,6 +1264,14 @@ func containsVersion(text []byte, version string) bool {
 		return bytes.Contains(text, []byte(version))
 	}
 	return re.Match(text)
+}
+
+var signatureFileRe = regexp.MustCompile(`\.sig\.[^./]+$`)
+
+// Whether the file is a signature file or a certificate file by its name (SOL004 clauses 4.3.6 and
+// 5.4)
+func isSignatureOrCertificateFile(path string) bool {
+	return signatureFileRe.MatchString(path) || strings.HasSuffix(path, ".cert")
 }
 
 func cleanPath(path string) string {

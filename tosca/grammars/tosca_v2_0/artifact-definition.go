@@ -90,7 +90,11 @@ func (self *ArtifactDefinition) GetURL(context contextpkg.Context) exturl.URL {
 			if url, err := base.Context().NewValidAnyOrFileURL(context, *self.File, []exturl.URL{base}); err == nil {
 				self.url = url
 			} else if !self.urlProblemReported { // avoid reporting more than once
-				self.Context.ReportError(err)
+				if strings.Contains(*self.File, "://") {
+					self.Context.ReportError(err)
+				} else {
+					self.Context.ReportPathf(0, "artifact file not found relative to the declaring file: %s (TOSCA-Simple-Profile-YAML-v1.3 clauses 3.6.7 and 3.6.17.3)", *self.File)
+				}
 				self.urlProblemReported = true
 			}
 		}

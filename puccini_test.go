@@ -143,7 +143,7 @@ func TestInvalid(t *testing.T) {
 		`artifacts["wrong_property"].properties["size"]: "string" instead of "integer"`,
 		`artifacts["wrong_extension"].file: extension "tgz" is not "tar"`)
 	context.compileProblems(context.exampleURL("1.3/invalid/artifact-path.yaml"),
-		`artifacts["conf"]: invalid URL: definitions/files/root-relative.conf`)
+		`artifacts["conf"]: artifact file not found relative to the declaring file: definitions/files/root-relative.conf`)
 	context.compileProblems(context.exampleURL("1.3/invalid/get-artifact.yaml"),
 		`artifact "missing" not found in "chart"`)
 	context.compileProblems(context.exampleURL("1.3/invalid/policy-trigger-notification.yaml"),
@@ -188,14 +188,14 @@ func TestCSAR(t *testing.T) {
 	context.compileProblems(csar("missing-entry"),
 		`path "Definitions/missing.yaml" not found in archive`)
 	context.compileProblems(csar("root-relative-artifact"),
-		`artifacts["image"]: invalid URL: Files/image.tar`)
+		`artifacts["image"]: artifact file not found relative to the declaring file: Files/image.tar`)
 	// All problems are reported together, not just those of the first failing phase
 	context.compileProblems(csar("multiple-problems"),
 		`malformed version in TOSCA.meta: '1.0'`,
 		`unsupported "CSAR-Version" in TOSCA.meta: 1.0`,
 		`TOSCA.meta does not contain required "Created-By"`,
 		`operations: "null" instead of "map"`,
-		`artifacts["image"]: invalid URL: Files/image.tar`)
+		`artifacts["image"]: artifact file not found relative to the declaring file: Files/image.tar`)
 
 	// VNF packages (ETSI GS NFV-SOL 004 V3.3.1); see examples/1.3/csar/sol004-generate.py
 	context.compileProblems(csar("sol004-valid"))
@@ -221,8 +221,11 @@ func TestCSAR(t *testing.T) {
 		`package does not include an X.509 certificate`,
 		`artifact is not signed: no sibling signature file such as "image.tar.sig.cms"`,
 		`Files/scripts/install.sh`+"\n"+`    artifact is not signed`,
-		`artifacts["image"]: invalid URL: Files/image.tar`,
-		`"checksum" of software image artifact "vnf.image" does not match its content`)
+		`artifacts["image"]: artifact file not found relative to the declaring file: Files/image.tar`,
+		`"checksum" of software image artifact "vnf.image" does not match its content`,
+		`artifact is not signed: no sibling signature file such as "TOSCA.meta.sig.cms"`,
+		`node_templates["generic"].type: VNF node template is of type "tosca.nodes.nfv.VNF" instead of a VNF specific node type derived from it`,
+		`substitution_mappings.node_type: "substitution_mappings" do not indicate the VNF specific node type "Example.VNF" of node template "vnf" but "tosca.nodes.nfv.VNF"`)
 	context.compileProblems(csar("sol004-signatures"),
 		`manifest signature is not a CMS SignedData structure: not a BER-encoded ContentInfo`,
 		`package does not include an X.509 certificate`,
@@ -238,8 +241,17 @@ func TestCSAR(t *testing.T) {
 		`"checksum" of software image artifact "vnf.image" does not match its content`,
 		`Files/onap/ves.yaml.sig.cms`+"\n"+`    signature file is not a CMS or PKCS#7 signature: SignedData does not have a signer`,
 		`more than one certificate file naming scheme is used: "Files/image.tar.cert" and "Files/scripts/install.cert"`,
-		`Files/scripts/configure.sh`+"\n"+`    artifact is not signed`)
-	// The CSAR is in a VNF package zip file (option 2 of SOL004 clause 5.1)
+		`Files/scripts/configure.sh`+"\n"+`    artifact is not signed`,
+		`Definitions/vnfd.yaml`+"\n"+`    artifact is not signed`,
+		`Files/ChangeLog.txt`+"\n"+`    artifact is not signed`,
+		`properties["provider"]: VNF specific node type "Example.VNF" does not indicate the value of property "provider" as a constraint`,
+		`properties["product_name"]: VNF specific node type "Example.VNF" does not indicate the value of property "product_name" as the default value`,
+		`properties["flavour_description"].default: default value of property "flavour_description" of VNF specific node type "Example.VNF" is not an empty string: " "`,
+		`topology_template: VNFD of the single deployment flavour design does not have "substitution_mappings" indicating the VNF specific node type "Example.VNF"`,
+		`VNFD of the single deployment flavour design does not describe the internal topology of the VNF: no node templates other than the VNF node template "vnf"`)
+	// The CSAR is in a VNF package zip file (option 2 of SOL004 clause 5.1); its manifest has no
+	// "compatible_specification_versions", so only the metadata of versions prior to 2.7.1 is required
+	// (SOL004 table 4.3.2-1 note 4)
 	context.compileProblems(csar("sol004-signed"))
 	context.compileProblems(csar("sol004-signed-problems"),
 		`VNF package zip file does not contain the signature file of the CSAR: "vnfd.cms"`,

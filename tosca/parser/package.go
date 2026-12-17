@@ -34,12 +34,18 @@ func (self *Context) CheckPackage(context contextpkg.Context, serviceTemplate *n
 		}
 	}
 	if serviceTemplate != nil {
+		if vnfd, ok := self.Root.EntityPtr.(sol001VNFD); ok {
+			// Without Other-Definitions the VNFD is of the single deployment flavour design (ETSI GS
+			// NFV-SOL 001 clause 6.11)
+			vnfd.CheckSOL001VNFD((self.CSAR.Meta == nil) || (len(self.CSAR.Meta.OtherDefinitions) == 0))
+			self.MergeProblems()
+		}
 		check.VNFs = getVNFs(serviceTemplate)
 		check.TemplateMetadata = serviceTemplate.Metadata
 		check.SwImages = self.getSwImages(serviceTemplate)
 	}
 	if (self.Root != nil) && (self.Root.EntityPtr != nil) {
-		check.Artifacts, check.ExternalArtifacts = self.packageArtifacts(context)
+		check.ExternalArtifacts = self.externalArtifacts(context)
 		check.ExternalFiles = self.externalImports()
 	}
 
@@ -59,6 +65,10 @@ func (self *Context) CheckPackage(context contextpkg.Context, serviceTemplate *n
 	}
 }
 
+type sol001VNFD interface {
+	CheckSOL001VNFD(singleFlavour bool)
+}
+
 type packageArtifact interface {
 	GetPackageArtifact(context contextpkg.Context) (exturl.URL, string, bool)
 }
@@ -67,21 +77,14 @@ type packageArtifactURLs interface {
 	GetPackageArtifactURLs() map[string]exturl.URL
 }
 
-// Returns the paths in the CSAR of the artifacts (of node templates and types, and the files of
-// operation implementations), and the URLs of the artifacts that are not in it
-func (self *Context) packageArtifacts(context contextpkg.Context) ([]string, []string) {
-	prefix := self.csarPrefix()
-
-	var artifacts, externalArtifacts []string
-	add := func(url_ string) bool {
-		if (prefix != "") && strings.HasPrefix(url_, prefix) {
-			artifacts = append(artifacts, strings.TrimPrefix(url_, prefix))
-			return true
-		} else if isExternal(url_) {
+// Returns the URLs of the artifacts (of node templates and types, and the files of operation
+// implementations) that are not in the CSAR
+func (self *Context) externalArtifacts(context contextpkg.Context) []string {
+	var externalArtifacts []string
+	add := func(url_ string) {
+		if isExternal(url_) {
 			externalArtifacts = append(externalArtifacts, url_)
-			return true
 		}
-		return false
 	}
 
 	artifactNames := make(map[string]struct{})
@@ -92,13 +95,8 @@ func (self *Context) packageArtifacts(context contextpkg.Context) ([]string, []s
 			if named, ok := entityPtr.(parsing.Mappable); ok {
 				artifactNames[named.GetKey()] = struct{}{}
 			}
-			if url, file, inRepository := artifact.GetPackageArtifact(context); url != nil {
+			if url, _, _ := artifact.GetPackageArtifact(context); url != nil {
 				add(url.String())
-			} else if (file != "") && !inRepository && !isExternal(file) {
-				// The file could not be resolved relative to its document (already reported as a
-				// problem), but it is still an artifact of the package if found relative to the
-				// root of the archive
-				artifacts = append(artifacts, file)
 			}
 		}
 		if implementation, ok := entityPtr.(packageArtifactURLs); ok {
@@ -110,15 +108,14 @@ func (self *Context) packageArtifacts(context contextpkg.Context) ([]string, []s
 	})
 
 	for implementation, url := range implementationUrls {
-		// The implementation may be the name of an artifact (TOSCA 1.3 section 3.6.15), which is
+		// The implementation may be the name of an artifact (TOSCA 1.3 section 3.6.16), which is
 		// already included above
 		if _, ok := artifactNames[implementation]; !ok {
 			add(url.String())
 		}
 	}
-	sort.Strings(artifacts)
 	sort.Strings(externalArtifacts)
-	return artifacts, externalArtifacts
+	return externalArtifacts
 }
 
 // Returns the URLs of the imported files that are not in the CSAR

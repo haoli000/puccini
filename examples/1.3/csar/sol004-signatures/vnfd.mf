@@ -10,7 +10,7 @@ vnfm_info: etsivnfm:v3.3.1, 0:example-vnfm
 
 Source: Definitions/vnfd.yaml
 Algorithm: SHA-256
-Hash: d04f5112cf7653155ed5945758c6600a6c63fd437830a34a199a8636e4815e55
+Hash: e3863dc325d9c69495f330dee29dc1c6bcac2edd491ff3f9f652b54ef84e71dd
 
 Source: Files/ChangeLog.txt
 Algorithm: SHA-256
@@ -30,7 +30,7 @@ Hash: 254eddf15d9534e3b20c55469077aa2f24f167aa4b897a36381d3e251e4829c2
 
 Source: Files/image.tar.sig.cms
 Algorithm: SHA-256
-Hash: 8c55d4c587335147ed78f2f8169a3c8654674f05bd5857ab7501bf30aa37ae24
+Hash: 0757d8a406b7093e154f0e784d6c669e8ac266ab66a93ac3129c87ec53d1a664
 
 Source: Files/onap/ves.yaml
 Algorithm: SHA-256
@@ -42,7 +42,7 @@ Hash: 13d4c1b32aa575d6976348888a129080e01b25b0db6132f2386b48b9cb34ce07
 
 Source: Files/scripts/install.sig.p7b
 Algorithm: SHA-256
-Hash: 8058f790c93393ed1d41159f166853c6c95e434770f79dcd5c62627d99ea141b
+Hash: a5be0ad42d3db99ab2d4929b3da8cae814efbb9a65d62212904e57030f3052f4
 
 Source: TOSCA-Metadata/TOSCA.meta
 Algorithm: SHA-256
