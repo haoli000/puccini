@@ -1,0 +1,104 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# Policy trigger call_operation rules: TOSCA 1.3 §3.6.22, §3.6.23.3, §3.8.6, §7.3
+# Invalid counterpart: ../invalid/policy-triggers.yaml
+
+interface_types:
+
+  # §7.3: interface names may be dotted
+  org.example.interfaces.Maintenance:
+    derived_from: tosca:Root
+    operations:
+      backup: {}
+
+  Upgrade:
+    derived_from: tosca:Root
+    operations:
+      upgrade_from_1_0: {}
+
+node_types:
+
+  Maintained:
+    derived_from: tosca:Root
+    interfaces:
+      org.example.interfaces.Maintenance:
+        type: org.example.interfaces.Maintenance
+
+  # Interfaces are inherited through node type derivation
+  DerivedMaintained:
+    derived_from: Maintained
+    interfaces:
+      Upgrade:
+        type: Upgrade
+
+group_types:
+
+  MaintainedGroup:
+    derived_from: tosca:Root
+    members: [ Maintained ]
+
+topology_template:
+
+  node_templates:
+
+    a:
+      type: Maintained
+
+    b:
+      type: DerivedMaintained
+
+    other:
+      type: tosca:Root
+
+  groups:
+
+    maintained:
+      type: MaintainedGroup
+      members: [ a, b ]
+
+  policies:
+
+  # Without targets: some node template in the topology has the operation
+  - untargeted:
+      type: tosca:Root
+      triggers:
+        upgrade:
+          event: upgrade
+          action:
+          - call_operation: Upgrade.upgrade_from_1_0
+
+  # Every node target has the operation (inherited interface for "b")
+  - node_targets:
+      type: tosca:Root
+      targets: [ a, b ]
+      triggers:
+        backup:
+          event: failure
+          action:
+          - call_operation: org.example.interfaces.Maintenance.backup
+
+  # Every member of a group target has the operation
+  - group_targets:
+      type: tosca:Root
+      targets: [ maintained ]
+      triggers:
+        backup:
+          event: failure
+          # Long notation with inputs (§3.6.23.3)
+          action:
+          - call_operation:
+              operation: org.example.interfaces.Maintenance.backup
+              inputs:
+                full: true
+
+  # TOSCA 1.3 trigger grammar: condition, period, evaluations and method are accepted
+  - conditional:
+      type: tosca:Root
+      targets: [ b ]
+      triggers:
+        upgrade:
+          event: upgrade
+          condition:
+          - assert: []
+          action:
+          - call_operation: Upgrade.upgrade_from_1_0

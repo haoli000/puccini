@@ -1,20 +1,49 @@
 tosca_definitions_version: tosca_simple_yaml_1_3
 
-# Expected to fail with "--coerce": every property violates its constraint
+# Every value violates its constraint (TOSCA 1.3 §3.6.3); compile with --coerce
+# Valid counterpart: ../spec/constraints.yaml
+
+data_types:
+
+  CountryCode:
+    derived_from: string
+    constraints:
+    - length: 2
 
 node_types:
 
   Constrained:
     derived_from: tosca:Root
     properties:
-      fixed_string:
-        type: string
-        constraints:
-        - valid_values: [ fixed ]
-      country_code:
-        type: string
-        constraints:
-        - length: 2
+      equal: { type: string, constraints: [ equal: a ] }
+      greater_than: { type: integer, constraints: [ greater_than: 1 ] }
+      greater_or_equal: { type: integer, constraints: [ greater_or_equal: 1 ] }
+      less_than: { type: integer, constraints: [ less_than: 5 ] }
+      less_or_equal: { type: integer, constraints: [ less_or_equal: 5 ] }
+      in_range: { type: integer, constraints: [ in_range: [ 1, 5 ] ] }
+      in_range_scalar: { type: scalar-unit.size, constraints: [ in_range: [ 1 MB, 1 GB ] ] }
+      valid_values: { type: string, constraints: [ valid_values: [ a, b ] ] }
+      valid_values_single: { type: string, constraints: [ valid_values: [ a ] ] }
+      valid_values_integer: { type: integer, constraints: [ valid_values: [ 1, 2 ] ] }
+      length_string: { type: string, constraints: [ length: 2 ] }
+      length_list: { type: list, entry_schema: string, constraints: [ length: 2 ] }
+      length_map: { type: map, entry_schema: string, constraints: [ length: 1 ] }
+      min_length_string: { type: string, constraints: [ min_length: 2 ] }
+      max_length_map: { type: map, entry_schema: string, constraints: [ max_length: 1 ] }
+      pattern: { type: string, constraints: [ pattern: 'a.' ] }
+      combined: { type: string, constraints: [ min_length: 1, valid_values: [ ab, cd ] ] }
+      entries:
+        type: list
+        entry_schema:
+          type: string
+          constraints: [ valid_values: [ x, y ] ]
+      keys:
+        type: map
+        key_schema:
+          type: string
+          constraints: [ valid_values: [ k1, k2 ] ]
+        entry_schema: string
+      country: { type: CountryCode }
 
 topology_template:
 
@@ -23,5 +52,23 @@ topology_template:
     constrained:
       type: Constrained
       properties:
-        fixed_string: other
-        country_code: SWE
+        equal: b
+        greater_than: 1
+        greater_or_equal: 0
+        less_than: 5
+        less_or_equal: 6
+        in_range: 6
+        in_range_scalar: 2 GB
+        valid_values: c
+        valid_values_single: b
+        valid_values_integer: 3
+        length_string: abc
+        length_list: [ a ]
+        length_map: { k1: a, k2: b }
+        min_length_string: a
+        max_length_map: { k1: a, k2: b }
+        pattern: ba
+        combined: zz
+        entries: [ x, z ]
+        keys: { k3: a }
+        country: SWE

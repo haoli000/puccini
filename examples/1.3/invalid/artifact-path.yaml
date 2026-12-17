@@ -1,0 +1,14 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# §3.6.8.2: a relative artifact path is relative to the document that declares it
+# Valid counterpart: ../spec/artifacts.yaml
+
+imports:
+- definitions/root-relative.yaml
+
+topology_template:
+
+  node_templates:
+
+    root_relative:
+      type: RootRelative

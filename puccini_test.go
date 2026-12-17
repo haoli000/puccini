@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	contextpkg "context"
 	"fmt"
 	"os"
@@ -75,29 +76,103 @@ func TestJavaScriptErrors(t *testing.T) {
 	context.compileFailure("javascript/err-infinite-loop-v2.yaml", nil)
 }
 
+// Spec conformance examples must compile and coerce with no problems
+func TestSpec(t *testing.T) {
+	context := NewContext(t)
+	defer context.urlContext.Release()
+
+	for _, name := range []string{"artifacts", "constraints", "normative-types", "policy-triggers"} {
+		context.compileProblems(context.exampleURL("1.3/spec/" + name + ".yaml"))
+	}
+}
+
+// Each invalid example must report all of its expected problems
 func TestInvalid(t *testing.T) {
 	context := NewContext(t)
 	defer context.urlContext.Release()
-	context.compileProblems("1.3/invalid/constraints.yaml",
-		`valid_values("other","fixed")`,
+
+	context.compileProblems(context.exampleURL("1.3/invalid/constraints.yaml"),
+		`equal("b","a")`,
+		`greater_than(1,1)`,
+		`greater_or_equal(0,1)`,
+		`less_than(5,5)`,
+		`less_or_equal(6,5)`,
+		`in_range(6,1,5)`,
+		`properties["in_range_scalar"]: returned false in call to tosca.validation.in_range(`,
+		`valid_values("c","a","b")`,
+		`valid_values("b","a")`,
+		`valid_values(3,1,2)`,
+		`length("abc",2)`,
+		`length(["a"],2)`,
+		`length({"k1":"a","k2":"b"},1)`,
+		`min_length("a",2)`,
+		`max_length({"k1":"a","k2":"b"},1)`,
+		`pattern("ba","a.")`,
+		`properties["combined"]: returned false`,
+		`valid_values("z","x","y")`,
+		`valid_values("k3","k1","k2")`,
 		`length("SWE",2)`)
-	context.compileProblems("1.3/invalid/policy-trigger-operations.yaml",
-		`unknown operation reference in policy "untargeted": Maintenance.restore`,
-		`unknown operation reference in node template "unmaintained": Maintenance.backup`)
+	context.compileProblems(context.exampleURL("1.3/invalid/entry-schema.yaml"),
+		`properties["list_without_schema"]: missing entry schema for list definition`,
+		`properties["map_without_schema"]: missing entry schema for map definition`,
+		`properties["list_of_maps_without_schema"].entry_schema: missing entry schema for map definition`)
+	context.compileProblems(context.exampleURL("1.3/invalid/artifacts.yaml"),
+		`artifacts["image"]: "tosca::File" cannot be type of artifact`)
+	context.compileProblems(context.exampleURL("1.3/invalid/artifact-path.yaml"),
+		`artifacts["conf"]: invalid URL: definitions/files/root-relative.conf`)
+	context.compileProblems(context.exampleURL("1.3/invalid/get-artifact.yaml"),
+		`artifact "missing" not found in "chart"`)
+	context.compileProblems(context.exampleURL("1.3/invalid/policy-triggers.yaml"),
+		`policies{0}.triggers["restore"].action[0].call_operation.operation: unknown operation reference in policy "untargeted": org.example.interfaces.Maintenance.restore`,
+		`policies{1}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "unmaintained"`,
+		`policies{2}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "unmaintained"`,
+		`policies{3}.triggers["backup"].action[0].call_operation.operation: unknown operation reference in node template "maintained": Maintenance.backup`)
+	context.compileProblems(context.exampleURL("1.3/invalid/policy-trigger-event.yaml"),
+		`triggers["backup"].event: missing required keyname`)
 }
 
-// Compiles and coerces, expecting each of the messages to be contained in a reported problem
-func (self *Context) compileProblems(url string, messages ...string) {
-	self.tb.(*testing.T).Run(url, func(t *testing.T) {
+// CSAR examples are zipped at runtime (TOSCA 1.3 chapter 6)
+func TestCSAR(t *testing.T) {
+	context := NewContext(t)
+	defer context.urlContext.Release()
+
+	dir := t.TempDir()
+	csar := func(name string) exturl.URL {
+		path_ := filepath.Join(dir, name+".csar")
+		if err := zipDirectory(filepath.Join(context.root, "examples", "1.3", "csar", name), path_); err != nil {
+			t.Fatal(err)
+		}
+		return context.urlContext.NewFileURL(filepath.ToSlash(path_))
+	}
+
+	context.compileProblems(csar("valid"))
+	context.compileProblems(csar("malformed-version"),
+		`malformed version in TOSCA.meta: '1.0'`)
+	context.compileProblems(csar("missing-created-by"),
+		`TOSCA.meta does not contain required "Created-By"`)
+	context.compileProblems(csar("missing-entry"),
+		`path "Definitions/missing.yaml" not found in archive`)
+	context.compileProblems(csar("root-relative-artifact"),
+		`artifacts["image"]: invalid URL: Files/image.tar`)
+}
+
+func (self *Context) exampleURL(url string) exturl.URL {
+	return self.urlContext.NewFileURL(path.Join(filepath.ToSlash(self.root), "examples", url))
+}
+
+// Compiles and coerces, expecting each of the messages to be contained in a reported problem,
+// or no problems at all if there are no messages
+func (self *Context) compileProblems(url exturl.URL, messages ...string) {
+	self.tb.(*testing.T).Run(path.Base(url.String()), func(t *testing.T) {
 		t.Parallel()
 
-		url_ := self.urlContext.NewFileURL(path.Join(filepath.ToSlash(self.root), "examples", url))
 		parserContext := self.parser.NewContext()
-		parserContext.URL = url_
+		parserContext.URL = url
 
 		var report string
-		if normalServiceTemplate, err := parserContext.Parse(contextpkg.TODO()); err == nil {
-			problems := parserContext.GetProblems()
+		normalServiceTemplate, err := parserContext.Parse(contextpkg.TODO())
+		problems := parserContext.GetProblems()
+		if err == nil {
 			if clout, err := normalServiceTemplate.Compile(); err == nil {
 				execContext := js.ExecContext{
 					Clout:      clout,
@@ -106,18 +181,43 @@ func (self *Context) compileProblems(url string, messages ...string) {
 				}
 				execContext.Resolve()
 				execContext.Coerce()
+			} else {
+				t.Errorf("%s", err.Error())
 			}
-			report = problems.ToString(true)
-		} else {
-			report = parserContext.GetProblems().ToString(true)
+		} else if problems.Empty() {
+			report = err.Error()
+		}
+		if !problems.Empty() {
+			report += problems.ToString(true)
+		}
+
+		if len(messages) == 0 {
+			if report != "" {
+				t.Errorf("expected no problems for %s, got:\n%s", url.String(), report)
+			}
+			return
 		}
 
 		for _, message := range messages {
 			if !strings.Contains(report, message) {
-				t.Errorf("expected problem %q for %s, got:\n%s", message, url, report)
+				t.Errorf("expected problem %q for %s, got:\n%s", message, url.String(), report)
 			}
 		}
 	})
+}
+
+func zipDirectory(dir string, zipPath string) error {
+	file, err := os.Create(zipPath)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	writer := zip.NewWriter(file)
+	if err := writer.AddFS(os.DirFS(dir)); err != nil {
+		return err
+	}
+	return writer.Close()
 }
 
 func (self *Context) compileFailure(url string, inputs map[string]any) {

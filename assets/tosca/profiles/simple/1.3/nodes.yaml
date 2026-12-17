@@ -256,6 +256,7 @@ node_types:
     description: >-
       The TOSCA Abstract.Storage node represents an abstract storage resource without any
       requirements on compute or network resources.
+    derived_from: tosca.nodes.Root
     properties:
       name:
         description: >-

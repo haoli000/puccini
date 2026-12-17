@@ -1,0 +1,96 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# Every constraint operator in TOSCA 1.3 §3.6.3, with values that satisfy them
+# Invalid counterpart: ../invalid/constraints.yaml
+
+data_types:
+
+  # §3.6.3: constraints on a data type derived from a primitive apply to all its users
+  CountryCode:
+    derived_from: string
+    constraints:
+    - length: 2
+    - pattern: '[A-Z]+'
+
+node_types:
+
+  Constrained:
+    derived_from: tosca:Root
+    properties:
+      equal: { type: string, constraints: [ equal: a ] }
+      greater_than: { type: integer, constraints: [ greater_than: 1 ] }
+      greater_or_equal: { type: integer, constraints: [ greater_or_equal: 1 ] }
+      less_than: { type: integer, constraints: [ less_than: 5 ] }
+      less_or_equal: { type: integer, constraints: [ less_or_equal: 5 ] }
+      in_range: { type: integer, constraints: [ in_range: [ 1, 5 ] ] }
+      in_range_scalar: { type: scalar-unit.size, constraints: [ in_range: [ 1 MB, 1 GB ] ] }
+      in_range_version: { type: version, constraints: [ in_range: [ '1.0', '2.0' ] ] }
+      valid_values: { type: string, constraints: [ valid_values: [ a, b ] ] }
+      # A single valid value is still a list
+      valid_values_single: { type: string, constraints: [ valid_values: [ a ] ] }
+      valid_values_integer: { type: integer, constraints: [ valid_values: [ 1, 2 ] ] }
+      # Applies to string, list and map (number of characters/entries)
+      length_string: { type: string, constraints: [ length: 2 ] }
+      length_list: { type: list, entry_schema: string, constraints: [ length: 2 ] }
+      length_map: { type: map, entry_schema: string, constraints: [ length: 1 ] }
+      min_length_string: { type: string, constraints: [ min_length: 2 ] }
+      min_length_list: { type: list, entry_schema: string, constraints: [ min_length: 1 ] }
+      max_length_string: { type: string, constraints: [ max_length: 2 ] }
+      max_length_map: { type: map, entry_schema: string, constraints: [ max_length: 1 ] }
+      pattern: { type: string, constraints: [ pattern: 'a.' ] }
+      # Multiple constraints must all be satisfied
+      combined: { type: string, constraints: [ min_length: 1, valid_values: [ ab, cd ] ] }
+      # §3.6.11: entry_schema constraints apply to each entry
+      entries:
+        type: list
+        entry_schema:
+          type: string
+          constraints: [ valid_values: [ x, y ] ]
+      # §3.6.10: key_schema constraints apply to each key
+      keys:
+        type: map
+        key_schema:
+          type: string
+          constraints: [ valid_values: [ k1, k2 ] ]
+        entry_schema: string
+      # Nested list of maps needs an entry_schema at every level (§3.6.10)
+      list_of_maps:
+        type: list
+        entry_schema:
+          type: map
+          entry_schema:
+            type: string
+            constraints: [ min_length: 1 ]
+      country: { type: CountryCode }
+
+topology_template:
+
+  node_templates:
+
+    constrained:
+      type: Constrained
+      properties:
+        equal: a
+        greater_than: 2
+        greater_or_equal: 1
+        less_than: 4
+        less_or_equal: 5
+        in_range: 5
+        in_range_scalar: 10 MB
+        in_range_version: '1.5'
+        valid_values: b
+        valid_values_single: a
+        valid_values_integer: 2
+        length_string: ab
+        length_list: [ a, b ]
+        length_map: { k: v }
+        min_length_string: ab
+        min_length_list: [ a ]
+        max_length_string: ab
+        max_length_map: { k: v }
+        pattern: ab
+        combined: cd
+        entries: [ x, y ]
+        keys: { k1: a, k2: b }
+        list_of_maps: [ { a: b }, { c: d } ]
+        country: SE

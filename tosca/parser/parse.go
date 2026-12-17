@@ -42,6 +42,8 @@ func (self *Context) Parse(context contextpkg.Context) (*normal.ServiceTemplate,
 
 	// Phase 6: Normalization
 	normalServiceTemplate, ok := self.Normalize()
+	// Normalization can report problems in imported units, e.g. invalid artifact URLs
+	self.MergeProblems()
 	if !ok || !problems.Empty() {
 		return nil, errors.New("normalization")
 	}

@@ -1,0 +1,68 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# Artifact rules: TOSCA 1.3 §3.6.7, §3.6.8, §3.8.3, §4.8.1 (get_artifact)
+# Invalid counterpart: ../invalid/artifacts.yaml
+
+imports:
+# Artifact paths in an imported document are relative to that document
+- definitions/sub.yaml
+
+node_types:
+
+  Chart:
+    derived_from: tosca:Root
+    artifacts:
+      # §3.6.8.2: a relative path is relative to the current document
+      chart:
+        type: tosca:File
+        file: files/chart.tgz
+      image:
+        type: tosca:Deployment.Image
+        file: files/image.tar
+
+  # Artifacts are inherited through node type derivation
+  DerivedChart:
+    derived_from: Chart
+
+topology_template:
+
+  node_templates:
+
+    # Artifacts declared only on the node type are inherited by the template
+    inherited:
+      type: DerivedChart
+      interfaces:
+        Standard:
+          operations:
+            create:
+              inputs:
+                chart: { get_artifact: [ SELF, chart ] }
+                image: { get_artifact: [ SELF, image ] }
+
+    # A template can augment the type's artifacts and redefine them,
+    # with the same artifact type or a derived one
+    augmented:
+      type: Chart
+      artifacts:
+        image:
+          type: tosca:Deployment.Image.VM
+          file: files/image.tar
+        extra:
+          type: tosca:File
+          file: files/chart.tgz
+      interfaces:
+        Standard:
+          operations:
+            create:
+              inputs:
+                chart: { get_artifact: [ SELF, chart ] }
+                extra: { get_artifact: [ SELF, extra ] }
+
+    sub:
+      type: Sub
+      interfaces:
+        Standard:
+          operations:
+            create:
+              inputs:
+                conf: { get_artifact: [ SELF, conf ] }

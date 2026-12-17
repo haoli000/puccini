@@ -1,0 +1,17 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# §3.6.10: list and map definitions require an entry_schema, at every nesting level
+
+node_types:
+
+  Schemaless:
+    derived_from: tosca:Root
+    properties:
+      list_without_schema:
+        type: list
+      map_without_schema:
+        type: map
+      list_of_maps_without_schema:
+        type: list
+        entry_schema:
+          type: map

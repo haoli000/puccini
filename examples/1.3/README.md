@@ -58,3 +58,12 @@ NFV
 ---
 
 * [Simple for NFV](simple-for-nfv.yaml)
+
+Spec Conformance
+----------------
+
+Checked by `TestSpec`, `TestInvalid` and `TestCSAR`:
+
+* [Valid examples](spec/): must compile and coerce with no problems
+* [Invalid examples](invalid/): each must report its expected problems
+* [CSARs](csar/): archive contents, zipped by the test

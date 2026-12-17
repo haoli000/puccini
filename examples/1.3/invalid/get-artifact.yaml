@@ -1,0 +1,26 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# §4.8.1: get_artifact must name an artifact of the entity (declared on it or inherited from its type)
+# Compile with --coerce
+
+node_types:
+
+  Chart:
+    derived_from: tosca:Root
+    artifacts:
+      chart:
+        type: tosca:File
+        file: ../spec/files/chart.tgz
+
+topology_template:
+
+  node_templates:
+
+    chart:
+      type: Chart
+      interfaces:
+        Standard:
+          operations:
+            create:
+              inputs:
+                missing: { get_artifact: [ SELF, missing ] }

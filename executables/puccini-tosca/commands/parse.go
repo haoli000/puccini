@@ -223,6 +223,8 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 
 	// Phase 6: Normalization
 	if serviceTemplate, ok := parserContext.Normalize(); ok {
+		// Normalization can report problems in imported units, e.g. invalid artifact URLs
+		parserContext.MergeProblems()
 		FailOnProblems(problems)
 		if ToPrintPhase(6) {
 			if len(dumpPhases) > 1 {

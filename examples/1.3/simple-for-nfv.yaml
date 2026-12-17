@@ -10,6 +10,11 @@ metadata:
   template_name: Simple Profile for NFV Example
   template_author: Puccini
 
+repositories:
+
+  images:
+    url: https://images.example.com/
+
 topology_template:
 
   node_templates:
@@ -25,6 +30,21 @@ topology_template:
         name: vfirewall
         description: Virtual Firewall
         configurable_properties: {}
+      # VDU.Compute declares the "sw_image" artifact without a file, so templates must provide it
+      artifacts:
+        sw_image:
+          type: tosca:SwImage
+          repository: images
+          file: vfirewall.qcow2
+          properties:
+            name: vfirewall
+            version: '1.0'
+            container_format: bare
+            disk_format: qcow2
+            min_disk: 10 GB
+            min_ram: 1 GB
+            size: 2 GB
+            sw_image: vfirewall.qcow2
       capabilities:
         virtual_compute:
           properties:
@@ -39,6 +59,21 @@ topology_template:
         name: vrouter
         description: Virtual Router
         configurable_properties: {}
+      # VDU.Compute declares the "sw_image" artifact without a file, so templates must provide it
+      artifacts:
+        sw_image:
+          type: tosca:SwImage
+          repository: images
+          file: vrouter.qcow2
+          properties:
+            name: vrouter
+            version: '2.0'
+            container_format: bare
+            disk_format: qcow2
+            min_disk: 10 GB
+            min_ram: 1 GB
+            size: 2 GB
+            sw_image: vrouter.qcow2
       capabilities:
         virtual_compute:
           properties:
