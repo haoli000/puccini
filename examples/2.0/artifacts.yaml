@@ -29,8 +29,8 @@ artifact_types:
 node_types:
 
   Orchestrator:
-    # When you attach an artifact to a node type it is *not* automatically attached to node templates
-    # It's just a way to provide default values
+    # Artifacts attached to a node type are inherited by its node templates
+    # Node templates can augment or replace them
     artifacts:
       image:
         type: QCOW

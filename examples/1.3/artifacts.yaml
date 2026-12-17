@@ -36,8 +36,8 @@ node_types:
 
   Orchestrator:
     derived_from: tosca:Compute
-    # When you attach an artifact to a node type it is *not* automatically attached to node templates
-    # It's just a way to provide default values
+    # Artifacts attached to a node type are inherited by its node templates
+    # Node templates can augment or replace them
     artifacts:
       image:
         type: QCOW
@@ -50,6 +50,11 @@ node_types:
         properties:
           os: CentOS
           version: '7.0'
+      # This artifact is not mentioned in the node template, but is still available to it
+      cloud_init:
+        type: tosca:File
+        repository: centos
+        file: cloud-init.cfg
 
 topology_template:
 
@@ -62,3 +67,10 @@ topology_template:
         # But if they are, you must use the same artifact type or a derived type
         image:
           deploy_path: /var/lib/orchestration/images/
+      interfaces:
+        Standard:
+          operations:
+            configure:
+              inputs:
+                # Artifacts inherited from the node type can be retrieved
+                cloud_init: { get_artifact: [ SELF, cloud_init ] }

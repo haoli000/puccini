@@ -157,6 +157,10 @@ func (self Artifacts) Render(definitions ArtifactDefinitions, context *parsing.C
 	for key, definition := range definitions {
 		if artifact, ok := self[key]; ok {
 			artifact.Copy(definition)
+		} else {
+			// Node templates inherit artifacts declared only in their node type
+			// [TOSCA-v2.0] node template artifacts augment or replace those of the node type
+			self[key] = &Artifact{ArtifactDefinition: definition}
 		}
 	}
 

@@ -26,6 +26,9 @@ node_types:
     interfaces:
       Backup:
         type: Backup
+      # Interface names may contain dots
+      org.example.Maintenance:
+        type: Backup
 
 topology_template:
 
@@ -75,6 +78,8 @@ topology_template:
               operation: Backup.start_backup
               inputs:
                 async: true
+          # The operation name is the part after the last dot
+          - call_operation: org.example.Maintenance.start_backup
           on_failure:
           - notify_admins
           on_success:

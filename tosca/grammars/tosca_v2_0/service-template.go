@@ -113,6 +113,10 @@ func (self *ServiceTemplate) render() {
 	}
 
 	self.InputDefinitions.Render("input definition", mappedInputs)
+
+	for _, policy := range self.Policies {
+		policy.ValidateTriggerCallOperations(self.NodeTemplates)
+	}
 }
 
 func (self *ServiceTemplate) Normalize(normalServiceTemplate *normal.ServiceTemplate) {

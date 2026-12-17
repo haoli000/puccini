@@ -75,6 +75,51 @@ func TestJavaScriptErrors(t *testing.T) {
 	context.compileFailure("javascript/err-infinite-loop-v2.yaml", nil)
 }
 
+func TestInvalid(t *testing.T) {
+	context := NewContext(t)
+	defer context.urlContext.Release()
+	context.compileProblems("1.3/invalid/constraints.yaml",
+		`valid_values("other","fixed")`,
+		`length("SWE",2)`)
+	context.compileProblems("1.3/invalid/policy-trigger-operations.yaml",
+		`unknown operation reference in policy "untargeted": Maintenance.restore`,
+		`unknown operation reference in node template "unmaintained": Maintenance.backup`)
+}
+
+// Compiles and coerces, expecting each of the messages to be contained in a reported problem
+func (self *Context) compileProblems(url string, messages ...string) {
+	self.tb.(*testing.T).Run(url, func(t *testing.T) {
+		t.Parallel()
+
+		url_ := self.urlContext.NewFileURL(path.Join(filepath.ToSlash(self.root), "examples", url))
+		parserContext := self.parser.NewContext()
+		parserContext.URL = url_
+
+		var report string
+		if normalServiceTemplate, err := parserContext.Parse(contextpkg.TODO()); err == nil {
+			problems := parserContext.GetProblems()
+			if clout, err := normalServiceTemplate.Compile(); err == nil {
+				execContext := js.ExecContext{
+					Clout:      clout,
+					Problems:   problems,
+					URLContext: self.urlContext,
+				}
+				execContext.Resolve()
+				execContext.Coerce()
+			}
+			report = problems.ToString(true)
+		} else {
+			report = parserContext.GetProblems().ToString(true)
+		}
+
+		for _, message := range messages {
+			if !strings.Contains(report, message) {
+				t.Errorf("expected problem %q for %s, got:\n%s", message, url, report)
+			}
+		}
+	})
+}
+
 func (self *Context) compileFailure(url string, inputs map[string]any) {
 	if t, ok := self.tb.(*testing.T); ok {
 		t.Run(url, func(t_ *testing.T) {

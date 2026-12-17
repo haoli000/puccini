@@ -104,6 +104,54 @@ func (self *Policy) render() {
 	}
 }
 
+// Validates that "call_operation" activities in the policy's triggers refer to an existing
+// interface operation of the policy's targets. A policy without targets applies to the
+// topology, in which case at least one node template must have the operation.
+// [TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.23.3, 3.8.6
+func (self *Policy) ValidateTriggerCallOperations(topologyNodeTemplates NodeTemplates) {
+	targeted := (self.TargetNodeTemplateOrGroupNames != nil) && (len(*self.TargetNodeTemplateOrGroupNames) > 0)
+
+	var nodeTemplates NodeTemplates
+	if targeted {
+		nodeTemplates = append(nodeTemplates, self.TargetNodeTemplates...)
+		for _, group := range self.TargetGroups {
+			nodeTemplates = append(nodeTemplates, group.MemberNodeTemplates...)
+		}
+	} else {
+		nodeTemplates = topologyNodeTemplates
+	}
+
+	for _, triggerDefinition := range self.TriggerDefinitions {
+		for _, activity := range triggerDefinition.Action {
+			if (activity == nil) || (activity.CallOperation == nil) || (activity.CallOperation.InterfaceAndOperation == nil) {
+				continue
+			}
+
+			callOperation := activity.CallOperation
+			context := callOperation.Context.FieldChild("operation", *callOperation.InterfaceAndOperation)
+
+			interfaceName, operationName, ok := SplitInterfaceAndOperation(*callOperation.InterfaceAndOperation)
+			if !ok {
+				context.ReportValueWrongFormat("interface.operation")
+				continue
+			}
+
+			found := false
+			for _, nodeTemplate := range nodeTemplates {
+				if nodeTemplate.HasOperation(interfaceName, operationName) {
+					found = true
+				} else if targeted {
+					context.ReportReferenceNotFound("operation", nodeTemplate)
+				}
+			}
+
+			if !targeted && !found {
+				context.ReportReferenceNotFound("operation", self)
+			}
+		}
+	}
+}
+
 func (self *Policy) Normalize(normalServiceTemplate *normal.ServiceTemplate) *normal.Policy {
 	logNormalize.Debugf("policy: %s", self.Name)
 

@@ -1,0 +1,27 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# Expected to fail with "--coerce": every property violates its constraint
+
+node_types:
+
+  Constrained:
+    derived_from: tosca:Root
+    properties:
+      fixed_string:
+        type: string
+        constraints:
+        - valid_values: [ fixed ]
+      country_code:
+        type: string
+        constraints:
+        - length: 2
+
+topology_template:
+
+  node_templates:
+
+    constrained:
+      type: Constrained
+      properties:
+        fixed_string: other
+        country_code: SWE

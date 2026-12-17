@@ -62,6 +62,12 @@ node_types:
       backup:
         type: Backup
 
+  BackupObjectStorage:
+    derived_from: tosca:Storage.ObjectStorage
+    interfaces:
+      backup:
+        type: Backup
+
 service_template:
 
   node_templates:
@@ -70,16 +76,16 @@ service_template:
       type: tosca:Compute
 
     server2:
-      type: tosca:Compute
+      type: SuperCompute
 
     server3:
-      type: tosca:Compute
+      type: SuperCompute
 
     server4:
       type: SuperCompute
 
     storage:
-      type: tosca:Storage.ObjectStorage
+      type: BackupObjectStorage
       properties:
         name: My Storage
         size: 10 GiB
@@ -111,7 +117,8 @@ service_template:
               - $match: [ $private_address, '^192\.168\.1\..+' ]
               - $match: [ $private_address, '^192\.168\.2\..+' ]
           action:
-            - call_operation: Backup.start_backup
+            - call_operation: backup.start_backup
+            # The operation must exist on every target node template (including group members)
       targets:
       - server2
       - redundants

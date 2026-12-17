@@ -78,6 +78,18 @@ node_types:
         - min_length: 2
         - max_length: 5
 
+      # A single allowed value
+      fixed_string:
+        type: string
+        constraints:
+        - valid_values: [ fixed ]
+
+      # Exact length
+      country_code:
+        type: string
+        constraints:
+        - length: 2
+
       # This property is also constrained, but not here: see the data type
       # (You can also add *additional* constraints here if needed; it's logical "and")
       lowercase:
@@ -272,6 +284,12 @@ topology_template:
         # Constraints: min length = 2 and max length = 5
         # (The length-related constraints work on both strings and lists)
         constrained_string: ABCDE
+
+        # Constraints: must be "fixed"
+        fixed_string: fixed
+
+        # Constraints: exactly 2 characters
+        country_code: SE
 
         # Constraints: lowercase letters only
         lowercase: helloworld

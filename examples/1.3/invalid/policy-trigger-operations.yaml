@@ -1,0 +1,48 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+# Expected to fail: policy triggers call operations that their targets do not have
+
+interface_types:
+
+  Maintenance:
+    operations:
+      backup: {}
+
+node_types:
+
+  Maintained:
+    derived_from: tosca:Root
+    interfaces:
+      Maintenance:
+        type: Maintenance
+
+topology_template:
+
+  node_templates:
+
+    maintained:
+      type: Maintained
+
+    unmaintained:
+      type: tosca:Root
+
+  policies:
+
+  # Without targets the policy applies to the topology, so some node template must have the operation
+  - untargeted:
+      type: tosca:Root
+      triggers:
+        restore:
+          event: failure
+          action:
+          - call_operation: Maintenance.restore
+
+  # With targets every target must have the operation
+  - targeted:
+      type: tosca:Root
+      targets: [ maintained, unmaintained ]
+      triggers:
+        backup:
+          event: failure
+          action:
+          - call_operation: Maintenance.backup

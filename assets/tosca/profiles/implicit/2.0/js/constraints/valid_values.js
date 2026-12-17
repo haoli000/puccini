@@ -31,8 +31,9 @@ exports.validate = function(currentPropertyValue) {
         // Called as: valid_values(currentPropertyValue, validValuesArray)
         const validValuesArray = arguments[1];
         
+        // TOSCA 1.x "valid_values: [ x ]" arrives spread as a single scalar argument
         if (!Array.isArray(validValuesArray)) {
-            return false;
+            return exports.checkValueInList(currentPropertyValue, [validValuesArray]);
         }
         
         return exports.checkValueInList(currentPropertyValue, validValuesArray);

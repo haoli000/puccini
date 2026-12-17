@@ -73,6 +73,12 @@ node_types:
       backup:
         type: Backup
 
+  BackupObjectStorage:
+    derived_from: tosca:Storage.ObjectStorage
+    interfaces:
+      backup:
+        type: Backup
+
 topology_template:
 
   node_templates:
@@ -81,16 +87,16 @@ topology_template:
       type: tosca:Compute
 
     server2:
-      type: tosca:Compute
+      type: SuperCompute
 
     server3:
-      type: tosca:Compute
+      type: SuperCompute
 
     server4:
       type: SuperCompute
 
     storage:
-      type: tosca:Storage.ObjectStorage
+      type: BackupObjectStorage
       properties:
         name: My Storage
 
@@ -127,7 +133,8 @@ topology_template:
               - private_address: [ { pattern: '^192\.168\.1\..+' } ]
               - private_address: [ { pattern: '^192\.168\.2\..+' } ]
           action:
-          - call_operation: Backup.start_backup
+          - call_operation: backup.start_backup
+          # The operation must exist on every target node template (including group members)
           # Scheduling a trigger is optional
           schedule:
             start_time: '2020-01-01T10:00:00Z'

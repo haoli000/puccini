@@ -57,13 +57,12 @@ func (self *WorkflowActivityCallOperation) Render(stepDefinition *WorkflowStepDe
 	}
 
 	// Parse operation spec
-	s := strings.SplitN(*self.InterfaceAndOperation, ".", 2)
-	if len(s) != 2 {
+	interfaceName, operationName, ok := SplitInterfaceAndOperation(*self.InterfaceAndOperation)
+	if !ok {
 		self.Context.FieldChild("operation", *self.InterfaceAndOperation).ReportValueWrongFormat("interface.operation")
 		return
 	}
-
-	var ok bool
+	s := []string{interfaceName, operationName}
 
 	// Lookup interface by name
 	var interfaceDefinition *InterfaceDefinition
@@ -99,6 +98,17 @@ func (self *WorkflowActivityCallOperation) Render(stepDefinition *WorkflowStepDe
 	if operationDefinition != nil {
 		self.Inputs.RenderInputs(operationDefinition.InputDefinitions, self.Context.FieldChild("inputs", nil))
 	}
+}
+
+// Splits "<interface_name>.<operation_name>". Interface names may contain dots (e.g.
+// "tosca.interfaces.node.lifecycle.Standard.start"), so we split at the last dot.
+// [TOSCA-Simple-Profile-YAML-v1.3] @ 3.6.23.3.2, 7.3.2.1
+func SplitInterfaceAndOperation(interfaceAndOperation string) (string, string, bool) {
+	index := strings.LastIndex(interfaceAndOperation, ".")
+	if (index < 1) || (index == len(interfaceAndOperation)-1) {
+		return "", "", false
+	}
+	return interfaceAndOperation[:index], interfaceAndOperation[index+1:], true
 }
 
 func (self *WorkflowActivityCallOperation) Normalize(normalWorkflowActivity *normal.WorkflowActivity) {
