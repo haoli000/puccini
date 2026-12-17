@@ -1,3 +1,16 @@
+**Fork notice: this is a fork of [tliron/go-puccini](https://github.com/tliron/go-puccini) used as a strict
+verifier for TOSCA Simple Profile 1.3, ETSI GS NFV-SOL 001 v3.3.1 and ETSI GS NFV-SOL 004 v3.3.1 VNF packages
+(see the [releases](https://github.com/haoli000/puccini/releases) and
+[examples/1.3/csar](examples/1.3/csar/README.md)).** Branches: `main` has the fork's changes on top of upstream;
+`upstream-main` mirrors upstream `main`. To sync with upstream:
+
+```sh
+git remote add upstream https://github.com/tliron/go-puccini.git
+git fetch upstream
+git push origin upstream/main:upstream-main
+git checkout main && git rebase upstream-main   # or merge
+```
+
 **Notice: This repository is in maintenance mode. Development has moved to the Rust language and is proceeding in the [main repository](https://codeberg.org/tliron/puccini).**
 
 Puccini
