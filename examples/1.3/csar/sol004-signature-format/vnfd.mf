@@ -1,0 +1,53 @@
+metadata:
+vnfd_id: 2116fd24-83f2-416b-bf3c-ca1964793aca
+vnf_provider_id: Example
+vnf_product_name: Example VNF
+vnf_release_date_time: 2020-08-01T10:00:00+03:00
+vnf_software_version: 1.0.0
+vnf_package_version: 1.0
+compatible_specification_versions: 2.7.1, 3.3.1
+vnfm_info: etsivnfm:v3.3.1, 0:example-vnfm
+
+Source: Definitions/vnfd.yaml
+Algorithm: SHA-256
+Hash: bb7e7bf2a98cc3dea6380111b652ab00ae8d69d750a66d1d279ec05c1d077766
+
+Source: Files/ChangeLog.txt
+Algorithm: SHA-256
+Hash: c21fcf65c58ff03ab1238f683049f0af8e9f5b9101114cb5b0a99e33c92041d5
+
+Source: Files/Licenses/LICENSE.txt
+Algorithm: SHA-256
+Hash: fb55d45c79b83dcdf637c7b4cb1364b11cb9f503f4bdecf2e6aa98e5e48b129a
+
+Source: Files/Tests/README.txt
+Algorithm: SHA-256
+Hash: 013f0b1dec20af115d1c262481837ac8ca5fea0d65f447f55070dac3dac7b050
+
+Source: Files/image.tar
+Algorithm: SHA-256
+Hash: 254eddf15d9534e3b20c55469077aa2f24f167aa4b897a36381d3e251e4829c2
+
+Source: Files/image.tar.sig.cms
+Algorithm: SHA-256
+Hash: d33b310423a95997ee78ef109c1171dca6d05619402b4f170c2838ac33bab780
+
+Source: Files/onap/ves.yaml
+Algorithm: SHA-256
+Hash: a95602258e5e18aedd2c25f244af9fd0e0c922bd08287920723e3527a93ec50e
+
+Source: Files/scripts/install.sh
+Algorithm: SHA-256
+Hash: 13d4c1b32aa575d6976348888a129080e01b25b0db6132f2386b48b9cb34ce07
+
+Source: Files/scripts/install.sh.sig.cms
+Algorithm: SHA-256
+Hash: 645e2486fbf62ee53f9503f3764a29d36e3c3886c9a3e5c85ff200ab6f718b91
+
+Source: TOSCA-Metadata/TOSCA.meta
+Algorithm: SHA-256
+Hash: cc20f9a840be7813878599455b4b847599910ad9470a2a94a500152e67827c0d
+-----BEGIN PGP SIGNATURE-----
+aGVsbG8=
+-----END PGP SIGNATURE-----
+trailing content

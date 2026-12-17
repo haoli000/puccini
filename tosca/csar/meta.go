@@ -38,6 +38,9 @@ type Meta struct {
 	CreatedBy        string   `yaml:"createdBy" json:"createdBy"`
 	EntryDefinitions string   `yaml:"entryDefinitions" json:"entryDefinitions"`
 	OtherDefinitions []string `yaml:"otherDefinitions" json:"otherDefinitions"`
+
+	// All the keynames of block_0 as read, including extensions such as those of ETSI GS NFV-SOL 004
+	Keys map[string]string `yaml:"-" json:"-"`
 }
 
 func NewMeta() *Meta {
@@ -72,7 +75,7 @@ func ReadMeta(reader io.Reader) (*Meta, error) {
 
 	errs = append(errs, requireMeta(map_, "TOSCA-Meta-File-Version", "CSAR-Version", "Created-By")...)
 
-	var self Meta
+	self := Meta{Keys: map_}
 
 	if value, ok := map_["TOSCA-Meta-File-Version"]; ok {
 		if version, err := ParseVersion(value); err != nil {

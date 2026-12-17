@@ -99,6 +99,15 @@ func (self *ArtifactDefinition) GetURL(context contextpkg.Context) exturl.URL {
 	return self.url
 }
 
+// Returns the artifact's URL (nil if it could not be resolved), its file, and whether it is in a
+// repository
+func (self *ArtifactDefinition) GetPackageArtifact(context contextpkg.Context) (exturl.URL, string, bool) {
+	if self.File == nil {
+		return nil, "", false
+	}
+	return self.GetURL(context), *self.File, self.Repository != nil
+}
+
 func (self *ArtifactDefinition) GetExtension() string {
 	if self.File == nil {
 		return ""

@@ -9,6 +9,7 @@ import (
 	"github.com/tliron/go-kutil/problems"
 	"github.com/tliron/go-kutil/terminal"
 	"github.com/tliron/go-kutil/util"
+	"github.com/tliron/go-puccini/tosca/csar"
 	"github.com/tliron/go-puccini/tosca/grammars"
 	"github.com/tliron/go-puccini/tosca/parsing"
 )
@@ -29,8 +30,22 @@ type Context struct {
 	Root  *File
 	Files Files
 
+	// Set if the root is a CSAR
+	CSAR *CSAR
+
 	readWork  sync.WaitGroup
 	filesLock util.RWLocker
+}
+
+//
+// CSAR
+//
+
+type CSAR struct {
+	URL    exturl.URL
+	Format string
+	// Nil if the CSAR does not have a TOSCA-Metadata directory
+	Meta *csar.Meta
 }
 
 func (self *Parser) NewContext() *Context {

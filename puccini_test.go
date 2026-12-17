@@ -196,6 +196,39 @@ func TestCSAR(t *testing.T) {
 		`TOSCA.meta does not contain required "Created-By"`,
 		`operations: "null" instead of "map"`,
 		`artifacts["image"]: invalid URL: Files/image.tar`)
+
+	// VNF packages (ETSI GS NFV-SOL 004 V3.3.1); see examples/1.3/csar/sol004-generate.py
+	context.compileProblems(csar("sol004-valid"))
+	context.compileProblems(csar("sol004-problems"),
+		`"ETSI-Entry-Manifest" and "Entry-Manifest" do not point to the same value: "vnfd.mf" and "VNFD.mf"`,
+		`TOSCA.meta does not contain required "ETSI-Entry-Licenses"`,
+		`"ETSI-Entry-Tests" directory not found in archive: "Files/Testing"`,
+		`change history file does not have an entry for vnf_package_version "1.0"`,
+		`manifest metadata does not contain required "vnfm_info"`,
+		`manifest metadata name "vnf_product_name" is included more than once`,
+		`manifest metadata name "vnf_vendor" is not one of those specified in table 4.3.2-1`,
+		`manifest "vnf_release_date_time" is not formatted according to IETF RFC 3339: "2020-08-01 10:00"`,
+		`manifest "compatible_specification_versions" entry is not formatted as <x>.<y>.<z>: "3.3"`,
+		`manifest "vnfd_id" is not identical to the VNFD "descriptor_id"`,
+		`manifest "Algorithm" is not "sha-256" or "sha-512": "MD5"`,
+		`manifest "Hash" of "Files/image.tar" does not match its content`,
+		`manifest block of "Files/ChangeLog.txt" does not contain "Hash"`,
+		`manifest "Source" not found in archive: "Files/missing.txt"`,
+		`manifest does not list file contained in the package: "Files/extra.txt"`,
+		`malformed non-MANO artifact set identifier: "ONAP.Events"`,
+		`non-MANO artifact is in the root of the archive: "README.txt"`,
+		`manifest is not signed`,
+		`package does not include an X.509 certificate`,
+		`Files/image.tar`+"\n"+`    artifact is not signed`,
+		`Files/scripts/install.sh`+"\n"+`    artifact is not signed`)
+	context.compileProblems(csar("sol004-signatures"),
+		`manifest signature is not a CMS SignedData structure: not a DER-encoded ContentInfo`,
+		`package does not include an X.509 certificate`,
+		`no X.509 certificate for artifact: neither a sibling certificate file, nor in signature file "Files/image.tar.sig.cms"`,
+		`more than one signature file naming scheme is used: "Files/image.tar.sig.cms" and "Files/scripts/install.sig.p7b"`)
+	context.compileProblems(csar("sol004-signature-format"),
+		`content after the manifest signature`,
+		`manifest signature format is not CMS or PKCS#7: "PGP SIGNATURE"`)
 }
 
 func (self *Context) exampleURL(url string) exturl.URL {

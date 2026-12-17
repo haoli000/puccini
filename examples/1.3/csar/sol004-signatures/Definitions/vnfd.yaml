@@ -1,0 +1,47 @@
+tosca_definitions_version: tosca_simple_yaml_1_3
+
+description: VNF package according to ETSI GS NFV-SOL 004
+
+node_types:
+
+  # Minimal version of the ETSI GS NFV-SOL 001 VNF node type
+  tosca.nodes.nfv.VNF:
+    derived_from: tosca:Root
+    properties:
+      descriptor_id:
+        type: string
+      descriptor_version:
+        type: string
+      provider:
+        type: string
+      product_name:
+        type: string
+      software_version:
+        type: string
+      vnfm_info:
+        type: list
+        entry_schema: string
+
+  Example.VNF:
+    derived_from: tosca.nodes.nfv.VNF
+    artifacts:
+      image:
+        type: tosca:Deployment.Image
+        file: ../Files/image.tar
+      install:
+        type: tosca:Implementation
+        file: ../Files/scripts/install.sh
+
+topology_template:
+
+  node_templates:
+
+    vnf:
+      type: Example.VNF
+      properties:
+        descriptor_id: 2116fd24-83f2-416b-bf3c-ca1964793aca
+        descriptor_version: '1.0'
+        provider: Example
+        product_name: Example VNF
+        software_version: 1.0.0
+        vnfm_info: [ 'etsivnfm:v3.3.1', '0:example-vnfm' ]

@@ -1,0 +1,52 @@
+metadata:
+vnfd_id: 00000000-0000-0000-0000-000000000000
+vnf_provider_id: Example
+vnf_product_name: Example VNF
+vnf_release_date_time: 2020-08-01 10:00
+vnf_software_version: 1.0.0
+vnf_package_version: 1.0
+compatible_specification_versions: 3.3
+vnf_product_name: Example VNF
+vnf_vendor: Example
+
+Source: Definitions/vnfd.yaml
+Algorithm: MD5
+Hash: d41d8cd98f00b204e9800998ecf8427e
+
+Source: Files/ChangeLog.txt
+Algorithm: SHA-256
+
+Source: Files/Licenses/LICENSE.txt
+Algorithm: SHA-256
+Hash: fb55d45c79b83dcdf637c7b4cb1364b11cb9f503f4bdecf2e6aa98e5e48b129a
+
+Source: Files/Tests/README.txt
+Algorithm: SHA-256
+Hash: 013f0b1dec20af115d1c262481837ac8ca5fea0d65f447f55070dac3dac7b050
+
+Source: Files/image.tar
+Algorithm: SHA-256
+Hash: 0000000000000000000000000000000000000000000000000000000000000000
+
+Source: Files/onap/ves.yaml
+Algorithm: SHA-256
+Hash: a95602258e5e18aedd2c25f244af9fd0e0c922bd08287920723e3527a93ec50e
+
+Source: Files/scripts/install.sh
+Algorithm: SHA-256
+Hash: 13d4c1b32aa575d6976348888a129080e01b25b0db6132f2386b48b9cb34ce07
+
+Source: README.txt
+Algorithm: SHA-256
+Hash: 21c8ce80b89c01ae7da0a4e8800cace2c19249219e0b095c8751420bc46d1e8c
+
+Source: TOSCA-Metadata/TOSCA.meta
+Algorithm: SHA-256
+Hash: c604cc6ee760a81607ce556be6f666ca3100daa15c74dbeae4f66e14a82b4a7e
+Source: Files/missing.txt
+Algorithm: SHA-256
+Hash: 0000000000000000000000000000000000000000000000000000000000000000
+
+non_mano_artifact_sets:
+ONAP.Events:
+Source: README.txt

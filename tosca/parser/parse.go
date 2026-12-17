@@ -44,8 +44,11 @@ func (self *Context) Parse(context contextpkg.Context) (*normal.ServiceTemplate,
 		// Normalization can report problems in imported units, e.g. invalid artifact URLs
 		self.MergeProblems()
 	}) {
+		self.CheckPackage(context, nil)
 		return nil, errors.New("parsing problems")
 	}
+
+	self.CheckPackage(context, normalServiceTemplate)
 
 	if !ok || !problems.Empty() {
 		return nil, errors.New("parsing problems")

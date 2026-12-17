@@ -129,6 +129,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 				panic(r)
 			}
 			problems.ReportError(fmt.Errorf("could not continue validation after the problems above: %v", r))
+			parserContext.CheckPackage(context, nil)
 			FailOnProblems(problems)
 		}
 	}()
@@ -249,6 +250,7 @@ func Parse(context contextpkg.Context, url string) (*parserpkg.Context, *normal.
 	if serviceTemplate, ok := parserContext.Normalize(); ok {
 		// Normalization can report problems in imported units, e.g. invalid artifact URLs
 		parserContext.MergeProblems()
+		parserContext.CheckPackage(context, serviceTemplate)
 		FailOnProblems(problems)
 		if ToPrintPhase(6) {
 			if len(dumpPhases) > 1 {
