@@ -5,6 +5,7 @@ Each directory is the content of a CSAR (TOSCA 1.3 chapter 6). `TestCSAR` zips t
 
 * `valid`: must compile with no problems
 * `malformed-version`: TOSCA.meta is not YAML, so a quoted version is malformed
+* `meta-version-1.0`: TOSCA 1.3 §6.2 requires `TOSCA-Meta-File-Version: 1.1`
 * `missing-created-by`: `Created-By` is a required block_0 keyname
 * `missing-entry`: `Entry-Definitions` must point to a file in the archive
 * `multiple-problems`: problems in TOSCA.meta, in reading and in normalization are all reported in one run
@@ -86,5 +87,6 @@ Interpretations:
 * RFC 3339 date-times may use a space instead of `T` (RFC 3339 §5.6 NOTE), lowercase `t`/`z` and leap second 60.
 * A software image checksum with an algorithm other than SHA-2 is only logged.
 
-Note that `TOSCA-Meta-File-Version: 1.0` is accepted: TOSCA 1.3 §6.2 asks for 1.1, but ETSI GS NFV-SOL 004
-keeps 1.0 for compatibility.
+Note that a VNF package may use `TOSCA-Meta-File-Version: 1.0`: TOSCA 1.3 §6.2 requires 1.1, but a VNF package
+conforms to the CSAR format of TOSCA 1.1 (ETSI GS NFV-SOL 004 §4.2), whose TOSCA.meta is of version 1.0 (as in the
+examples of §4.1.2.1). Other TOSCA 1.3 CSARs must use 1.1.

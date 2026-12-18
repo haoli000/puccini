@@ -90,6 +90,10 @@ func (self *Context) read(context contextpkg.Context, promise util.Promise, pars
 		return file, false
 	}
 
+	if (container == nil) && (self.CSAR != nil) {
+		self.checkMetaVersion(parsingContext)
+	}
+
 	// Read entityPtr
 	read, ok := parsingContext.Grammar.Readers[readerName]
 	if !ok {

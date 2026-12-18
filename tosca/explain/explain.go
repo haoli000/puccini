@@ -67,17 +67,30 @@ var Rules = []*Rule{
 
 	rule("TOSCA-META-VERSION",
 		"TOSCA.meta version is malformed or unsupported",
-		"TOSCA-Simple-Profile-YAML-v1.3 clause 6.2",
+		"TOSCA-Simple-Profile-YAML-v1.3 clause 6.2, ETSI GS NFV-SOL 004 clauses 4.1.2.1 and 4.2",
 		"TOSCA.meta uses the name: value syntax of TOSCA 1.0, not YAML, so quotes are part of the value. "+
-			"TOSCA-Meta-File-Version and CSAR-Version must be plain version numbers.",
-		"Write the versions without quotes, e.g. \"TOSCA-Meta-File-Version: 1.1\" (required by TOSCA 1.3) and \"CSAR-Version: 1.1\".",
-		`^malformed version in TOSCA\.meta`, `^unsupported "(TOSCA-Meta-File-Version|CSAR-Version)" in TOSCA\.meta`),
+			"TOSCA-Meta-File-Version and CSAR-Version must be plain version numbers (digit.digit), and CSAR-Version "+
+			"is 1.1. TOSCA 1.3 requires TOSCA-Meta-File-Version 1.1; a VNF package conforms to the CSAR format of "+
+			"TOSCA 1.1 (SOL004 clause 4.2), so it may also use 1.0 (as in the examples of SOL004 clause 4.1.2.1).",
+		"Write the versions without quotes: \"TOSCA-Meta-File-Version: 1.1\" (or 1.0 in a VNF package) and \"CSAR-Version: 1.1\".",
+		`^malformed version in TOSCA\.meta`, `^unsupported "(TOSCA-Meta-File-Version|CSAR-Version)" in TOSCA\.meta`,
+		`^"TOSCA-Meta-File-Version" in TOSCA\.meta is `),
+	rule("TOSCA-META-SYNTAX",
+		"TOSCA.meta line is malformed",
+		"TOSCA-Simple-Profile-YAML-v1.3 clause 6.2 (syntax of TOSCA-v1.0 clause 16.2)",
+		"Each line of TOSCA.meta is a name: value pair: the name (without a colon), a colon, a blank and the "+
+			"value. A value may continue on the next lines, each starting with a space, and blocks are separated "+
+			"by an empty line. A list of file names (Other-Definitions) is separated by single spaces, with names "+
+			"that contain spaces in double quotes.",
+		"Write the line as \"<name>: <value>\", indent continuation lines with a space, and quote file names that contain spaces.",
+		`^malformed line \d+ in TOSCA\.meta`, `^malformed string list`),
 	rule("SOL004-LICENSES",
 		"Licensing information is missing",
 		"ETSI GS NFV-SOL 004 clauses 4.1.2.3 and 4.3.5",
-		"A VNF package shall contain license information: the ETSI-Entry-Licenses keyname in TOSCA.meta block_0 "+
-			"(or a Licenses directory at the root of a CSAR without TOSCA-Metadata) pointing to license files of the "+
-			"VNF package and of its artifacts.",
+		"A VNF package shall contain license information with a single license term for the whole VNF (it may "+
+			"also have license terms for artifacts whose license differs). With TOSCA-Metadata, the ETSI-Entry-Licenses "+
+			"keyname in TOSCA.meta block_0 names the directory of the license files; without, it is the Licenses "+
+			"directory at the root of the archive.",
 		"Add the license files, e.g. Files/Licenses/LICENSE.txt, and \"ETSI-Entry-Licenses: Files/Licenses\" to TOSCA.meta.",
 		`does not contain required "(ETSI-Entry-Licenses|Entry-Licenses)"`, `^licensing information directory not found`,
 		`does not contain license information`),
@@ -131,7 +144,7 @@ var Rules = []*Rule{
 		"A call_operation activity names an <interface>.<operation> that shall exist on every target of the policy "+
 			"(or on a node of the topology when there are no targets).",
 		"Fix the interface or operation name, or add the operation to the interface.",
-		`^unknown operation reference in`),
+		`^unknown operation reference in (policy|node template) `),
 	rule("TOSCA-REQUIRED-VALUE",
 		"Required value is not assigned",
 		"TOSCA-Simple-Profile-YAML-v1.3 clauses 3.6.10 and 3.6.12",
@@ -222,7 +235,8 @@ var Rules = []*Rule{
 			"substitution_mappings with the VNF specific node type, and node templates that describe the internal "+
 			"topology of the VNF (e.g. VDUs, connection points, virtual links).",
 		"Add \"substitution_mappings: { node_type: <VNF specific node type> }\" to the topology_template and node "+
-			"templates for the internal topology, e.g. tosca.nodes.nfv.Vdu.Compute or Vdu.OsContainerDeployableUnit.",
+			"templates for the internal topology, e.g. of types tosca.nodes.nfv.Vdu.Compute, Vdu.VirtualBlockStorage, "+
+			"VduCp and VnfVirtualLink.",
 		`single deployment flavour design`, `^"substitution_mappings" do not indicate the VNF specific node type`),
 	rule("SOL001-SWIMAGE-CHECKSUM",
 		"Software image checksum is wrong",
@@ -262,16 +276,17 @@ var Rules = []*Rule{
 	rule("SOL004-MANIFEST-LISTING",
 		"Manifest does not list the package files correctly",
 		"ETSI GS NFV-SOL 004 clause 4.3.2",
-		"The manifest lists every file of the package (and every external file it refers to) once, in a Source "+
-			"block, and every Source exists.",
+		"The manifest lists every file contained in or referenced from the package once, in a Source block, and "+
+			"every Source exists. Listing the manifest itself is optional.",
 		"Regenerate the manifest from the package content.",
 		`^manifest does not list file`, `^manifest "Source" not found`, `^manifest lists "[^"]+" more than once`,
 		`^malformed line in manifest`),
 	rule("SOL004-MANIFEST-DIGEST",
 		"Manifest digest is missing or wrong",
 		"ETSI GS NFV-SOL 004 clauses 4.3.2, 5.2 and 5.3",
-		"In security option 1 each Source block has the Algorithm (SHA-256 or SHA-512) and the Hash of the file, "+
-			"which shall match its content.",
+		"In security option 1, and in any package that refers to external files, each Source block has the Hash "+
+			"of the file, which shall match its content. The algorithm (SHA-256 or SHA-512) is given as Algorithm, "+
+			"or indicated in the Hash attribute.",
 		"Recompute the digests when building the package.",
 		`^manifest "(Algorithm|Hash)"`, `^manifest block of .* does not contain "(Algorithm|Hash)"`,
 		`^manifest does not contain digests`, `^manifest "(Algorithm|Hash)" is included more than once in the block`,
@@ -279,17 +294,19 @@ var Rules = []*Rule{
 	rule("SOL004-MANIFEST-SIGNATURE",
 		"Manifest is not signed or the signature is malformed",
 		"ETSI GS NFV-SOL 004 clauses 5.1 and 5.3",
-		"In security option 1 the manifest shall be signed: a CMS (PKCS#7) SignedData signature, encoded according "+
-			"to RFC 7468, at the end of the manifest file.",
+		"The manifest shall be signed in both security options: a CMS (PKCS#7) SignedData signature, encoded "+
+			"according to RFC 7468, at the end of the manifest file.",
 		"Sign the manifest, e.g. \"openssl cms -sign -binary -in <mf> -signer <cert> -inkey <key> -outform PEM\", and "+
 			"append the signature to it.",
 		`^manifest is not signed`, `^manifest signature`, `^content after the manifest signature`),
 	rule("SOL004-OPTION-2",
 		"Signed CSAR (security option 2) is incomplete",
 		"ETSI GS NFV-SOL 004 clause 5.1",
-		"In security option 2 the CSAR is delivered in a zip file with its CMS signature and certificate as sibling "+
-			"files, and the package does not refer to external files.",
-		"Add the signature and certificate of the CSAR to the zip file, or include the external files.",
+		"In security option 2 the CSAR is delivered in a zip file with its CMS signature as a sibling file, and "+
+			"with its certificate either in a sibling certificate file or in the signature. The package does not "+
+			"refer to external files.",
+		"Add the signature of the CSAR to the zip file, with the certificate in it or in a certificate file, or "+
+			"include the external files.",
 		`^VNF package zip file `, `^the complete CSAR is signed`, `^signature file of the CSAR `),
 	rule("SOL004-CERTIFICATE",
 		"X.509 certificate is missing",

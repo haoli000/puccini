@@ -9,6 +9,7 @@ import (
 	"github.com/tliron/exturl"
 	"github.com/tliron/go-puccini/normal"
 	"github.com/tliron/go-puccini/tosca/csar"
+	"github.com/tliron/go-puccini/tosca/grammars"
 	"github.com/tliron/go-puccini/tosca/parsing"
 )
 
@@ -23,7 +24,7 @@ const (
 // clause 5.1), or if [Context.SOL004] is set. The normal service template may be nil, in which
 // case the VNFD values are not compared with the manifest.
 func (self *Context) CheckPackage(context contextpkg.Context, serviceTemplate *normal.ServiceTemplate) {
-	if (self.CSAR == nil) || !(self.SOL004 || csar.IsSOL004(self.CSAR.Meta) || (self.CSAR.Signed != nil)) {
+	if (self.CSAR == nil) || !self.isVNFPackage() {
 		return
 	}
 
@@ -62,6 +63,27 @@ func (self *Context) CheckPackage(context contextpkg.Context, serviceTemplate *n
 			}
 		}
 		problems.ReportFull(1, section, "", problem.Message, problem.Row, -1)
+	}
+}
+
+func (self *Context) isVNFPackage() bool {
+	return self.SOL004 || csar.IsSOL004(self.CSAR.Meta) || (self.CSAR.Signed != nil)
+}
+
+// Reports a TOSCA-Meta-File-Version that does not suit the TOSCA version of the entry definitions,
+// which are read by the parsing context (see [csar.Meta.CheckVersion])
+func (self *Context) checkMetaVersion(parsingContext *parsing.Context) {
+	if self.CSAR.Meta == nil {
+		return
+	}
+	if versionContext, version := grammars.DetectGrammarVersion(parsingContext); (version != nil) && (versionContext.Name == "tosca_definitions_version") {
+		if err := self.CSAR.Meta.CheckVersion(*version, self.isVNFPackage()); err != nil {
+			section := self.CSAR.URL.String()
+			if url, _, err := csar.NewURL(self.CSAR.URL, self.CSAR.Format, csar.TOSCA_META_PATH); err == nil {
+				section = url.String()
+			}
+			parsingContext.Problems.ReportFull(1, section, "", err.Error(), -1, -1)
+		}
 	}
 }
 

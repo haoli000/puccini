@@ -118,6 +118,23 @@ func ReadMeta(reader io.Reader) (*Meta, error) {
 	return &self, errors.Join(errs...)
 }
 
+// Returns a problem if TOSCA-Meta-File-Version does not suit the entry definitions, which are of
+// the TOSCA version (the value of tosca_definitions_version).
+//
+// TOSCA-Simple-Profile-YAML-v1.3 clause 6.2 requires version 1.1. A VNF package, however, conforms
+// to the CSAR format of TOSCA-Simple-Profile-YAML-v1.1 (ETSI GS NFV-SOL 004 clause 4.2), whose
+// TOSCA.meta is of version 1.0 (as in the examples of ETSI GS NFV-SOL 004 clause 4.1.2.1), so it
+// may use either version.
+func (self *Meta) CheckVersion(toscaVersion string, vnfPackage bool) error {
+	if (self.Version == nil) || vnfPackage {
+		return nil
+	}
+	if (toscaVersion == "tosca_simple_yaml_1_3") && (*self.Version != (Version{1, 1})) {
+		return fmt.Errorf("\"TOSCA-Meta-File-Version\" in TOSCA.meta is %s, but must be 1.1 for %s (TOSCA-Simple-Profile-YAML-v1.3 clause 6.2)", self.Version.String(), toscaVersion)
+	}
+	return nil
+}
+
 func ReadMetaFromPath(path string) (*Meta, error) {
 	if file, err := os.Open(path); err == nil {
 		return ReadMeta(file)
@@ -323,8 +340,9 @@ func parseMeta(reader io.Reader) (map[string]string, []map[string]string, []erro
 			blocks = append(blocks, block)
 		}
 
-		split := strings.Split(line, ": ")
-		if len(split) != 2 {
+		// Only the name must not contain a colon; the value may (TOSCA-v1.0 clause 16.2)
+		split := strings.SplitN(line, ": ", 2)
+		if (len(split) != 2) || (split[0] == "") || strings.Contains(split[0], ":") {
 			errs = append(errs, fmt.Errorf("malformed line %d in TOSCA.meta: %s", lineNumber, line))
 			current = ""
 			continue

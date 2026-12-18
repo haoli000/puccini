@@ -23,7 +23,15 @@ func TestMatch(t *testing.T) {
 		`malformed timestamp: x`:                               "TOSCA-VALUE-INVALID",
 		`unknown notification reference in policy type "x": y`: "TOSCA-TRIGGER-EVENT",
 		`unknown node template: x`:                             "TOSCA-UNKNOWN-REFERENCE",
-		`invalid node type name "x"`:                           "TOSCA-NAME",
+		`malformed line 3 in TOSCA.meta: Created-By:Acme`:      "TOSCA-META-SYNTAX",
+		`malformed string list, ends with a space: a.yaml `:    "TOSCA-META-SYNTAX",
+		`"TOSCA-Meta-File-Version" in TOSCA.meta is 1.0, but must be 1.1 for tosca_simple_yaml_1_3 (TOSCA-Simple-Profile-YAML-v1.3 clause 6.2)`: "TOSCA-META-VERSION",
+		// Only policy triggers are policy trigger operations, not workflows
+		`unknown operation reference in policy "p": Maintenance.backup`:                                              "TOSCA-TRIGGER-OPERATION",
+		`unknown operation reference in node template "n": Maintenance.backup`:                                       "TOSCA-TRIGGER-OPERATION",
+		`unknown operation reference in interface "Maintenance": backup.daily`:                                       "TOSCA-UNKNOWN-REFERENCE",
+		`unknown operation reference in interface type "Maintenance": backup.daily`:                                  "TOSCA-UNKNOWN-REFERENCE",
+		`invalid node type name "x"`:                                                                                 "TOSCA-NAME",
 		`a.b: call to tosca.validation.length("a",true) failed because length operand is not a non-negative integer`: "TOSCA-CONSTRAINT",
 		`a.b: call to tosca.function.get_artifact("SELF","x") failed because artifact "x" not found in "y"`:          "TOSCA-FUNCTION",
 	} {

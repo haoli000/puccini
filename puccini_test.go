@@ -180,6 +180,10 @@ func TestCSAR(t *testing.T) {
 	context.compileProblems(csar("valid"))
 	context.compileProblems(csar("malformed-version"),
 		`malformed version in TOSCA.meta: '1.0'`)
+	// TOSCA 1.3 clause 6.2 requires TOSCA-Meta-File-Version 1.1, but a VNF package may use 1.0 (see sol004-valid)
+	context.compileProblems(csar("meta-version-1.0"),
+		`TOSCA-Metadata/TOSCA.meta
+    "TOSCA-Meta-File-Version" in TOSCA.meta is 1.0, but must be 1.1 for tosca_simple_yaml_1_3`)
 	context.compileProblems(csar("missing-created-by"),
 		`TOSCA.meta does not contain required "Created-By"`)
 	// The strict API used outside of the parser still fails on TOSCA.meta problems
